@@ -1,0 +1,3742 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Baria Flow · Sales Support Simulation</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#08111f;
+  --panel:#111d30;
+  --line:#263b59;
+  --muted:#9aadc8;
+  --text:#edf5ff;
+  --blue:#3f86f0;
+  --ice:#cbe0f8;
+  --brown:#9c663b;
+  --green:#4ad66d;
+  --purple:#b788ff;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:linear-gradient(160deg,#0b1728,#07101c 65%);
+  font:14px/1.4 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  color:var(--text);
+}
+.app{max-width:1400px;margin:auto;padding:18px}
+.top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  margin-bottom:14px;
+}
+.title h1{font-size:22px;margin:0 0 3px;letter-spacing:-0.015em}
+.title p{color:var(--muted);margin:0}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+button,select{
+  border:1px solid var(--line);
+  background:#14243a;
+  color:var(--text);
+  border-radius:9px;
+  padding:9px 13px;
+  font-weight:650;
+  cursor:pointer;
+  font-family:inherit;
+}
+button:hover,select:hover{border-color:#5dafff}
+button.active{background:#164c79;border-color:#5dbaff}
+.opt-bar{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  flex-wrap:wrap;
+  margin-bottom:10px;
+}
+.opt-toggle{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:6px 11px;
+  font-size:12px;
+  border-radius:8px;
+  background:#122238;
+  border:1px solid #2a4366;
+  color:#c8d8ee;
+  cursor:pointer;
+  font-weight:650;
+  transition:all 0.15s ease;
+}
+.opt-toggle:hover{border-color:#5dafff}
+.opt-toggle.on{
+  background:rgba(30,207,156,0.18);
+  border-color:#37d2bd;
+  color:#aef7e8;
+  box-shadow:0 0 12px rgba(55,210,189,0.2);
+}
+.opt-toggle .opt-tag{
+  font-size:10px;
+  font-weight:800;
+  padding:1px 5px;
+  border-radius:4px;
+  background:rgba(255,255,255,0.1);
+}
+.cam-bar{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  margin-bottom:10px;
+}
+.cam-bar .cam-label{
+  font-size:11px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:0.07em;
+  color:var(--muted);
+  margin-right:2px;
+}
+.cam-btn{
+  padding:6px 10px;
+  font-size:12px;
+  border-radius:8px;
+}
+.cam-btn kbd{
+  font-family:inherit;
+  font-size:10px;
+  opacity:0.75;
+  margin-right:4px;
+}
+.layout{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 310px;
+  gap:12px;
+}
+.stage{
+  height:min(74vh,730px);
+  min-height:500px;
+  position:relative;
+  border:1px solid #213651;
+  border-radius:14px;
+  overflow:hidden;
+  background:#0b1422;
+  box-shadow:0 20px 60px rgba(0,0,0,0.45);
+}
+.stage canvas{display:block;width:100%;height:100%;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.stage canvas.pan-mode{cursor:move}
+.stage canvas.pan-mode:active{cursor:grabbing}
+
+.error-banner{
+  position:absolute;
+  inset:16px;
+  background:rgba(32,12,18,0.95);
+  border:1px solid #ef4444;
+  border-radius:12px;
+  padding:16px;
+  color:#fecaca;
+  font-family:monospace;
+  font-size:12px;
+  white-space:pre-wrap;
+  display:none;
+  z-index:40;
+}
+
+/* Top HUD Strip: centered date pill + 6-column KPI bar aligned over Input, 4 Stations, Output */
+.overlay{
+  position:absolute;
+  inset:10px 10px auto;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:7px;
+  pointer-events:none;
+  z-index:12;
+}
+.time-pill{
+  background:rgba(9,19,35,0.94);
+  backdrop-filter:blur(8px);
+  border:1px solid #35527a;
+  border-radius:999px;
+  padding:4px 14px;
+  font-size:11.5px;
+  font-weight:700;
+  color:#e2eeff;
+  box-shadow:0 4px 16px rgba(0,0,0,0.45);
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.time-pill span{color:#96aecf;font-weight:600;font-size:11px}
+.hud-strip{
+  width:100%;
+  display:grid;
+  grid-template-columns:0.88fr 1fr 1fr 1.24fr 0.96fr 0.92fr;
+  gap:6px;
+}
+.rate{
+  background:rgba(11,23,41,0.92);
+  backdrop-filter:blur(6px);
+  border:1px solid #2b4566;
+  border-radius:10px;
+  padding:7px 9px;
+  min-width:0;
+  box-shadow:0 6px 22px rgba(0,0,0,0.42);
+}
+.rate small,.metric small{
+  display:block;
+  color:var(--muted);
+  font-size:9.5px;
+  text-transform:uppercase;
+  letter-spacing:0.06em;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.rate b{font-size:17px;line-height:1.15}
+.rate span{color:var(--muted);font-size:10.5px}
+.st-hud-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:4px;
+  margin-bottom:3px;
+}
+.st-hud-bar{
+  height:5px;
+  border-radius:99px;
+  background:#0a1423;
+  border:1px solid #223652;
+  overflow:hidden;
+  margin:4px 0;
+}
+.st-hud-fill{
+  height:100%;
+  border-radius:99px;
+  transition:width 0.3s ease,background 0.3s ease;
+}
+.st-hud-sub{
+  font-size:10px;
+  color:#a8bddb;
+  display:flex;
+  justify-content:space-between;
+  gap:4px;
+  white-space:nowrap;
+}
+.stage-cost-pill{
+  pointer-events:auto;
+  margin-top:4px;
+  padding-top:4px;
+  border-top:1px solid #233856;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:4px;
+  font-size:10px;
+  color:#b6c9e4;
+}
+.stage-cost-pill input{
+  width:50px;
+  background:#0a1526;
+  border:1px solid #35527a;
+  color:#ffffff;
+  border-radius:5px;
+  padding:1px 5px;
+  font-family:inherit;
+  font-weight:700;
+  font-size:10.5px;
+}
+
+.station-banner{
+  position:absolute;
+  left:12px;
+  bottom:12px;
+  right:12px;
+  max-width:650px;
+  background:rgba(10,21,38,0.95);
+  backdrop-filter:blur(8px);
+  border:1px solid #3c5f8c;
+  border-radius:11px;
+  padding:10px 14px;
+  box-shadow:0 10px 28px rgba(0,0,0,0.5);
+  display:none;
+  z-index:14;
+}
+.station-banner.open{display:block}
+.sb-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:4px;
+}
+.sb-title{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-weight:700;
+  font-size:13.5px;
+}
+.sb-close{
+  padding:2px 8px;
+  font-size:11px;
+  border-radius:6px;
+  background:#182b46;
+}
+.sb-body{font-size:11.5px;color:#c3d3e8;line-height:1.45}
+.sb-sectors{
+  margin-top:6px;
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  font-size:10.5px;
+}
+.sb-chip{
+  background:#14253e;
+  border:1px solid #2a4366;
+  border-radius:6px;
+  padding:2px 7px;
+  color:#dce8f8;
+}
+
+.labels-layer{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  overflow:hidden;
+  z-index:9;
+}
+.scene-tag{
+  position:absolute;
+  transform:translate(-50%,-50%);
+  white-space:nowrap;
+  user-select:none;
+  transition:opacity 0.16s ease;
+}
+.tag-station{
+  background:rgba(9,19,35,0.92);
+  border:1px solid #355075;
+  border-radius:8px;
+  padding:4px 9px;
+  text-align:center;
+  box-shadow:0 4px 14px rgba(0,0,0,0.38);
+}
+.tag-station .st-n{
+  font-size:11.5px;
+  font-weight:750;
+  color:#f2f7ff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+}
+.tag-station .st-i{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  flex:0 0 auto;
+}
+.tag-station .st-c{
+  font-size:10px;
+  color:#9fb4d2;
+  margin-top:1px;
+}
+.tag-bay{
+  font-size:9px;
+  font-weight:750;
+  letter-spacing:0.08em;
+  text-transform:uppercase;
+  color:#a8bdd9;
+  background:rgba(8,17,31,0.82);
+  border:1px solid #263a57;
+  border-radius:5px;
+  padding:2px 6px;
+}
+.tag-portal{
+  background:rgba(9,20,37,0.94);
+  border:1px solid #3c5c87;
+  border-radius:8px;
+  padding:4px 9px;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:0.07em;
+  text-transform:uppercase;
+  color:#8cc5ff;
+  box-shadow:0 4px 14px rgba(0,0,0,0.42);
+}
+.tag-portal.out{color:#6ce5d2;border-color:#2e6b64}
+.tag-sector{
+  font-size:9px;
+  font-weight:700;
+  color:#ffd486;
+  background:rgba(42,30,13,0.9);
+  border:1px solid rgba(255,189,84,0.45);
+  border-radius:5px;
+  padding:1px 6px;
+}
+
+.side{display:flex;flex-direction:column;gap:10px}
+.legend-strip{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+  margin-top:12px;
+}
+.card{
+  background:linear-gradient(145deg,#121f33,#0f1a2b);
+  border:1px solid #233752;
+  border-radius:12px;
+  padding:13px;
+}
+.card h2{font-size:13px;letter-spacing:0.04em;margin:0 0 10px}
+
+.cost-card-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:8px;
+}
+.cost-card-head h2{margin:0}
+.mode-badge{
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:0.05em;
+  text-transform:uppercase;
+  padding:3px 7px;
+  border-radius:6px;
+  background:rgba(255,189,84,0.16);
+  border:1px solid rgba(255,189,84,0.45);
+  color:#fef08a;
+  white-space:nowrap;
+}
+.mode-badge.pooled{
+  background:rgba(30,207,156,0.16);
+  border-color:rgba(30,207,156,0.45);
+  color:#99f6e4;
+}
+.cost-bar-block{margin:10px 0}
+.cost-bar-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:6px;
+  font-size:11px;
+  color:#dbe8fa;
+  margin-bottom:4px;
+}
+.cost-bar-top b{font-size:13px}
+.cost-track{
+  height:12px;
+  border-radius:6px;
+  background:#0a1423;
+  border:1px solid #223654;
+  overflow:hidden;
+}
+.cost-fill{
+  height:100%;
+  border-radius:6px;
+  transition:width 0.35s ease;
+}
+.cost-fill.ded{background:linear-gradient(90deg,#ff8a3d,#ffbd54)}
+.cost-fill.pool{background:linear-gradient(90deg,#29b8d9,#37d2bd)}
+.cost-tiles{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:7px;
+  margin-top:11px;
+}
+.cost-tile{
+  background:#0b1525;
+  border:1px solid #213654;
+  border-radius:8px;
+  padding:8px 10px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+}
+.cost-tile small{
+  display:block;
+  font-size:9.5px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:0.05em;
+  color:var(--muted);
+}
+.cost-tile span{
+  font-size:10.5px;
+  color:#9bb3d4;
+}
+.cost-tile b{
+  font-size:14.5px;
+  white-space:nowrap;
+}
+.om-formula-box{
+  margin-top:10px;
+  background:#091220;
+  border:1px solid #203452;
+  border-radius:9px;
+  padding:9px 10px;
+  font-size:11px;
+  color:#b8cbe4;
+}
+.om-formula-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:0.06em;
+  text-transform:uppercase;
+  color:#8ab4f8;
+  margin-bottom:6px;
+}
+.om-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:6px;
+}
+.om-mini{
+  background:#0e1a2d;
+  border:1px solid #1d304b;
+  border-radius:6px;
+  padding:5px 7px;
+}
+.om-mini small{
+  display:block;
+  font-size:9px;
+  color:var(--muted);
+  text-transform:uppercase;
+}
+.om-mini b{
+  font-size:12px;
+  color:#f0f6ff;
+}
+.om-callout{
+  margin-top:7px;
+  padding-top:6px;
+  border-top:1px dashed #223756;
+  font-size:10.5px;
+  line-height:1.4;
+  color:#9bb3d4;
+}
+
+.legend{display:grid;gap:8px}
+.legend div{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  color:#e2ecfa;
+  font-size:12px;
+  font-weight:600;
+  padding:5px 8px;
+  border-radius:8px;
+  border:1px solid rgba(255,255,255,0.08);
+}
+.legend-pill-new{background:rgba(63,134,240,0.16);border-color:rgba(63,134,240,0.42) !important;color:#9cc5ff !important}
+.legend-pill-ren{background:rgba(156,102,59,0.22);border-color:rgba(156,102,59,0.52) !important;color:#e6b892 !important}
+.legend-pill-exp{background:rgba(203,224,248,0.16);border-color:rgba(203,224,248,0.45) !important;color:#e8f2ff !important}
+.legend-pill-pil{background:rgba(74,214,109,0.16);border-color:rgba(74,214,109,0.42) !important;color:#9ef2b4 !important}
+
+.legend-sec-eng{background:rgba(255,59,59,0.15);border-color:rgba(255,59,59,0.42) !important;color:#ff9e9e !important}
+.legend-sec-gov{background:rgba(255,138,61,0.15);border-color:rgba(255,138,61,0.42) !important;color:#ffc094 !important}
+.legend-sec-mfg{background:rgba(255,210,63,0.15);border-color:rgba(255,210,63,0.42) !important;color:#ffe68f !important}
+.legend-sec-ret{background:rgba(232,88,12,0.18);border-color:rgba(232,88,12,0.48) !important;color:#ffb088 !important}
+
+.dot{width:11px;height:11px;border-radius:50%;box-shadow:0 0 8px currentColor;flex:0 0 auto}
+.shape-badge{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:16px;
+  height:16px;
+  font-size:12px;
+  font-weight:900;
+  line-height:1;
+  flex:0 0 auto;
+}
+.tiny{font-size:10px;color:var(--muted)}
+.note{font-size:11px;color:var(--muted);line-height:1.5;margin:0}
+.status{color:#8de6d8;font-size:11px;margin:8px 0 0;display:flex;align-items:center;gap:7px}
+.key{font-size:11px;color:var(--muted);margin-top:8px}
+
+.pulse-dot{
+  width:9px;height:9px;border-radius:50%;
+  background:#29b8d9;
+  box-shadow:0 0 8px #29b8d9;
+  flex:0 0 auto;
+}
+.pulse-dot.paused{background:#5b6b85;box-shadow:none}
+@keyframes pulse{0%{transform:scale(1);opacity:1}50%{transform:scale(1.7);opacity:0.35}100%{transform:scale(1);opacity:1}}
+.pulse-dot.running{animation:pulse 1s ease-in-out infinite}
+.pulse-dot.fast{animation-duration:0.45s}
+
+.analysis-section{
+  margin-top:18px;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+}
+.analysis-header{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:16px;
+  flex-wrap:wrap;
+  padding:14px 18px;
+  background:linear-gradient(145deg,#122036,#0c1626);
+  border:1px solid #263c5c;
+  border-radius:14px;
+}
+.analysis-header h2{margin:0 0 4px;font-size:17px;letter-spacing:-0.01em}
+.analysis-header p{margin:0;color:var(--muted);font-size:12.5px;max-width:760px}
+.risk-legend{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  font-size:11px;
+}
+.risk-pill{
+  padding:3px 8px;
+  border-radius:999px;
+  font-weight:700;
+  font-size:10.5px;
+  letter-spacing:0.03em;
+}
+.risk-low{background:rgba(30,207,156,0.16);color:#6ef0c8;border:1px solid rgba(30,207,156,0.4)}
+.risk-med{background:rgba(255,189,84,0.16);color:#ffd584;border:1px solid rgba(255,189,84,0.45)}
+.risk-high{background:rgba(255,107,107,0.18);color:#ff9e9e;border:1px solid rgba(255,107,107,0.45)}
+.risk-over{background:rgba(239,68,68,0.28);color:#fecaca;border:1px solid #ef4444}
+
+.analysis-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+}
+.acard{
+  background:linear-gradient(145deg,#111e33,#0d1727);
+  border:1px solid #233754;
+  border-radius:14px;
+  padding:16px;
+  display:flex;
+  flex-direction:column;
+  gap:11px;
+}
+.acard-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.acard-head h3{margin:0;font-size:14px;letter-spacing:0.01em}
+.acard .sub-note{margin:0;font-size:11.5px;color:var(--muted);line-height:1.45}
+
+.util-list{display:flex;flex-direction:column;gap:9px}
+.util-row{display:flex;flex-direction:column;gap:4px}
+.util-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  font-size:12px;
+}
+.util-name{display:flex;align-items:center;gap:7px;font-weight:650}
+.util-nums{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted)}
+.util-track{
+  position:relative;
+  height:11px;
+  border-radius:6px;
+  background:#0a1322;
+  border:1px solid #223550;
+  overflow:visible;
+}
+.util-fill{
+  height:100%;
+  border-radius:5px;
+  transition:width 0.35s ease,background 0.35s ease;
+}
+.util-bench{
+  position:absolute;
+  top:-3px;
+  bottom:-3px;
+  width:2px;
+  background:#ffffff;
+  box-shadow:0 0 6px rgba(255,255,255,0.85);
+}
+
+.decomp-group{display:flex;flex-direction:column;gap:10px}
+.decomp-label{
+  display:flex;
+  justify-content:space-between;
+  font-size:12px;
+  margin-bottom:4px;
+}
+.stacked-bar{
+  height:18px;
+  border-radius:7px;
+  overflow:hidden;
+  display:flex;
+  background:#0a1322;
+  border:1px solid #223550;
+}
+.seg-svc{background:#3f86f0}
+.seg-basew{background:#37d2bd}
+.seg-silow{background:#ff8a3d}
+.decomp-legend{
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+  font-size:11px;
+  color:var(--muted);
+}
+.decomp-legend span{display:inline-flex;align-items:center;gap:5px}
+.swatch{width:10px;height:10px;border-radius:3px;display:inline-block}
+.kpi-strip{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+}
+.kpi-mini{
+  background:#0b1526;
+  border:1px solid #20324d;
+  border-radius:9px;
+  padding:8px 10px;
+}
+.kpi-mini small{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em}
+.kpi-mini b{font-size:15px}
+
+.q-table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:12px;
+}
+.q-table th,.q-table td{
+  padding:7px 8px;
+  text-align:right;
+  border-bottom:1px solid #1e304a;
+}
+.q-table th:first-child,.q-table td:first-child{text-align:left}
+.q-table th{
+  font-size:10.5px;
+  text-transform:uppercase;
+  letter-spacing:0.06em;
+  color:var(--muted);
+}
+.q-table td.q-active{
+  background:rgba(85,184,255,0.12);
+  color:#ffffff;
+  font-weight:700;
+}
+.q-table td.q-surge{
+  color:#ff9e9e;
+  font-weight:750;
+}
+.surge-callout{
+  background:rgba(255,138,61,0.1);
+  border:1px solid rgba(255,138,61,0.35);
+  border-radius:9px;
+  padding:9px 11px;
+  font-size:11.5px;
+  color:#f5d5b8;
+  line-height:1.45;
+}
+
+.payroll-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+.pay-box{
+  background:#0b1526;
+  border:1px solid #20324d;
+  border-radius:9px;
+  padding:8px 10px;
+}
+.pay-box small{display:block;font-size:10px;color:var(--muted)}
+.pay-box b{font-size:13.5px}
+.tradeoff-summary{
+  background:#0b1628;
+  border:1px solid #274063;
+  border-radius:10px;
+  padding:10px 12px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  font-size:12px;
+}
+.tradeoff-row{display:flex;justify-content:space-between;gap:8px}
+
+@media(max-width:980px){
+  .layout{grid-template-columns:1fr}
+  .analysis-grid{grid-template-columns:1fr}
+  .legend-strip{grid-template-columns:1fr}
+  .hud-strip{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stage{height:62vh;min-height:420px}
+}
+@media(max-width:560px){
+  .app{padding:10px}
+  .top{align-items:flex-start;flex-direction:column}
+  .hud-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi-strip{grid-template-columns:1fr}
+  .stage{height:58vh;min-height:380px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="title">
+      <h1>Baria Flow · Sales Support Simulation</h1>
+      <p>Watch requests queue in stanchion lanes, receive service, and flow through the four functions.</p>
+    </div>
+    <div class="controls">
+      <button id="pause" type="button">Ⅱ Pause</button>
+      <button id="medium" class="active" type="button">▶ Play Medium</button>
+      <button id="fast" type="button">▶ Play Fast</button>
+      <button id="resetSim" type="button">↺ Reset 2010</button>
+    </div>
+  </header>
+
+  <div class="opt-bar" aria-label="Process Optimization Levers">
+    <span class="cam-label" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--muted)">Optimizations:</span>
+    <button class="opt-toggle" id="optA" type="button"><span class="opt-tag">OPT A</span> Pool Proposal Support Across Industries</button>
+    <button class="opt-toggle" id="optB" type="button"><span class="opt-tag">OPT B</span> Hire 4th Pricing Rep (+1 FTE @ $60k)</button>
+    <button class="opt-toggle" id="optC" type="button"><span class="opt-tag">OPT C</span> 1 Sector Specialist (25% Faster) + Shared Pool</button>
+  </div>
+
+  <nav class="cam-bar" aria-label="Camera presets">
+    <span class="cam-label">Cameras:</span>
+    <button class="cam-btn active" type="button" data-cam="0"><kbd>1</kbd>Overview (6h)</button>
+    <button class="cam-btn" type="button" data-cam="1"><kbd>2</kbd>Engineering</button>
+    <button class="cam-btn" type="button" data-cam="2"><kbd>3</kbd>Analysis</button>
+    <button class="cam-btn" type="button" data-cam="3"><kbd>4</kbd>Proposal Support</button>
+    <button class="cam-btn" type="button" data-cam="4"><kbd>5</kbd>Pricing</button>
+    <button class="cam-btn" type="button" data-cam="5"><kbd>6</kbd>8-O'Clock Wide</button>
+  </nav>
+
+  <div class="layout">
+    <main class="stage" id="stage">
+      <div class="error-banner" id="errorBanner" role="alert" aria-live="assertive"></div>
+
+      <div class="overlay">
+        <div class="time-pill">
+          <b id="qtrClock">Q1 · Jan 1, 2010</b>
+          <span id="qtrTarget">0 / 1,760h</span>
+        </div>
+
+        <div class="hud-strip">
+          <!-- Slot 0: Incoming req/yr (leftmost, above Arrivals) -->
+          <div class="rate">
+            <small>0 · Incoming</small>
+            <b id="inrate">508</b> <span>req/yr</span>
+            <div class="st-hud-sub" style="margin-top:4px">
+              <span id="inQtrSub">Q1: 127 incoming</span>
+            </div>
+          </div>
+
+          <!-- Slot 1: Data Engineering -->
+          <div class="rate" style="border-top:2px solid #55b8ff">
+            <div class="st-hud-head">
+              <small style="color:#8cc8ff">1 · Engineering</small>
+              <b style="font-size:12px" id="hudUtil0">0%</b>
+            </div>
+            <div class="st-hud-bar"><div class="st-hud-fill" id="hudBar0" style="width:0%;background:#37d2bd"></div></div>
+            <div class="st-hud-sub">
+              <span>Wait <b id="hudWait0">0.0h</b></span>
+              <span>Cost <b id="hudCost0" style="color:#ffd084">$0</b></span>
+            </div>
+          </div>
+
+          <!-- Slot 2: Data Analysis -->
+          <div class="rate" style="border-top:2px solid #37d2bd">
+            <div class="st-hud-head">
+              <small style="color:#6ce5d2">2 · Analysis</small>
+              <b style="font-size:12px" id="hudUtil1">0%</b>
+            </div>
+            <div class="st-hud-bar"><div class="st-hud-fill" id="hudBar1" style="width:0%;background:#37d2bd"></div></div>
+            <div class="st-hud-sub">
+              <span>Wait <b id="hudWait1">0.0h</b></span>
+              <span>Cost <b id="hudCost1" style="color:#ffd084">$0</b></span>
+            </div>
+          </div>
+
+          <!-- Slot 3: Proposal Support -->
+          <div class="rate" style="border-top:2px solid #ffbd54">
+            <div class="st-hud-head">
+              <small style="color:#ffd486">3 · Proposal Sup.</small>
+              <b style="font-size:12px" id="hudUtil2">0%</b>
+            </div>
+            <div class="st-hud-bar"><div class="st-hud-fill" id="hudBar2" style="width:0%;background:#37d2bd"></div></div>
+            <div class="st-hud-sub">
+              <span>Wait <b id="hudWait2">0.0h</b></span>
+              <span>Cost <b id="hudCost2" style="color:#ffd084">$0</b></span>
+            </div>
+          </div>
+
+          <!-- Slot 4: Pricing -->
+          <div class="rate" style="border-top:2px solid #b788ff">
+            <div class="st-hud-head">
+              <small style="color:#d2b4ff">4 · Pricing</small>
+              <b style="font-size:12px" id="hudUtil3">0%</b>
+            </div>
+            <div class="st-hud-bar"><div class="st-hud-fill" id="hudBar3" style="width:0%;background:#37d2bd"></div></div>
+            <div class="st-hud-sub">
+              <span>Wait <b id="hudWait3">0.0h</b></span>
+              <span>Cost <b id="hudCost3" style="color:#ffd084">$0</b></span>
+            </div>
+          </div>
+
+          <!-- Slot 5: Output & Modeled TAT (rightmost, above Finish) -->
+          <div class="rate">
+            <small>5 · Output Pace</small>
+            <b id="outrate">508</b> <span>req/yr</span> · <span style="color:#ffd486">TAT <b id="avgtat" style="font-size:12px">–</b>h</span>
+            <div class="stage-cost-pill">
+              <label for="costPerHour">Delay $/h:</label>
+              <input id="costPerHour" type="number" min="0" step="5" value="45">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="labels-layer" id="labelsLayer"></div>
+
+      <div class="station-banner" id="stationBanner">
+        <div class="sb-head">
+          <div class="sb-title" id="sbTitle">Station Details</div>
+          <button class="sb-close" id="sbClose" type="button">✕ Close</button>
+        </div>
+        <div class="sb-body" id="sbBody"></div>
+        <div class="sb-sectors" id="sbSectors"></div>
+      </div>
+    </main>
+
+    <aside class="side">
+      <section class="card" aria-label="Optimization and Cost Summary">
+        <div class="cost-card-head">
+          <h2>OPTIMIZATION &amp; COST</h2>
+          <span class="mode-badge" id="sideModeBadge">Baseline</span>
+        </div>
+        <p class="note">Total system delay across all 4 stations at <b id="sideRateLabel">$45/h</b> + staffing/training changes.</p>
+
+        <div class="cost-bar-block">
+          <div class="cost-bar-top">
+            <span>2010 Baseline Delay <span class="tiny" id="sideWaitDedSub">(0 h)</span></span>
+            <b style="color:#ffd084" id="sideCostDed">$0</b>
+          </div>
+          <div class="cost-track"><div class="cost-fill ded" id="sideBarDed" style="width:100%"></div></div>
+        </div>
+
+        <div class="cost-bar-block">
+          <div class="cost-bar-top">
+            <span>Active Scenario Delay <span class="tiny" id="sideWaitPoolSub">(0 h)</span></span>
+            <b style="color:#6ce5d2" id="sideCostPool">$0</b>
+          </div>
+          <div class="cost-track"><div class="cost-fill pool" id="sideBarPool" style="width:20%"></div></div>
+        </div>
+
+        <div class="cost-tiles">
+          <div class="cost-tile">
+            <div>
+              <small>Annual Delay Saved</small>
+              <span id="sideHoursSavedSub">0 h saved/yr</span>
+            </div>
+            <b style="color:#6ef0c8" id="sideAnnualSaved">$0</b>
+          </div>
+
+          <div class="cost-tile">
+            <div>
+              <small>Added Payroll + 1× Training</small>
+              <span id="sideAddedCostSub">No added headcount</span>
+            </div>
+            <b style="color:#ffd084" id="sideAddedCost">$0</b>
+          </div>
+
+          <div class="cost-tile">
+            <div>
+              <small>Year-1 Net Value</small>
+              <span id="sidePaybackSub">Delay saved − costs</span>
+            </div>
+            <b style="color:#6ef0c8" id="sideNetYear1">$0</b>
+          </div>
+        </div>
+
+        <div class="om-formula-box" aria-label="Operations Management Queueing Insights">
+          <div class="om-formula-head">
+            <span>Operations Management Metrics</span>
+            <span>Erlang-C · M/M/c</span>
+          </div>
+          <div class="om-grid">
+            <div class="om-mini">
+              <small>PS Queue Wait (Wq)</small>
+              <b id="sideWqDrop">— → — h</b>
+            </div>
+            <div class="om-mini">
+              <small>Pricing Wait (Wq)</small>
+              <b id="sidePricingWq">— → — h</b>
+            </div>
+            <div class="om-mini">
+              <small>Total System WIP (L)</small>
+              <b id="sideLqDrop">— → — req</b>
+            </div>
+            <div class="om-mini">
+              <small>Live System Wait Cost</small>
+              <b id="sideLiveCost">$0</b>
+            </div>
+          </div>
+          <div class="om-callout" id="sideOmTakeaway">
+            Toggle <b>Opt A</b> (Pool PS), <b>Opt B</b> (+1 Pricing FTE), or <b>Opt C</b> (1 fast specialist/sector + shared pool) above to compare impact.
+          </div>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <div class="key">Drag to orbit · Hold Space + Drag to pan · Scroll to zoom · Keys 1–6 for camera presets · Click a station for its workload &amp; utilization details</div>
+
+  <div class="legend-strip" aria-label="Simulation Legends and Guide">
+    <section class="card">
+      <h2>REQUEST TYPE <span class="tiny">(carton body color)</span></h2>
+      <div class="legend" style="grid-template-columns:1fr 1fr">
+        <div class="legend-pill-new"><i class="dot" style="color:#3f86f0;background:#3f86f0"></i>New Sale</div>
+        <div class="legend-pill-ren"><i class="dot" style="color:#9c663b;background:#9c663b"></i>Renewal</div>
+        <div class="legend-pill-exp"><i class="dot" style="color:#cbe0f8;background:#cbe0f8"></i>Expansion</div>
+        <div class="legend-pill-pil"><i class="dot" style="color:#4ad66d;background:#4ad66d"></i>Pilot</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>INDUSTRY BADGE <span class="tiny">(overhead shape &amp; color)</span></h2>
+      <div class="legend" style="grid-template-columns:1fr 1fr">
+        <div class="legend-sec-eng"><span class="shape-badge" style="color:#ff3b3b">●</span>Energy</div>
+        <div class="legend-sec-gov"><span class="shape-badge" style="color:#ff8a3d">▲</span>Gov</div>
+        <div class="legend-sec-mfg"><span class="shape-badge" style="color:#ffd23f">■</span>Mfg</div>
+        <div class="legend-sec-ret"><span class="shape-badge" style="color:#e8580c">＝</span>Retail</div>
+      </div>
+      <p class="note" style="margin-top:7px">Overhead badges match Proposal Support's sector pump shape &amp; color even when pooled.</p>
+    </section>
+
+    <section class="card">
+      <h2>HOW TO READ IT</h2>
+      <p class="note">Cartons enter from the south, wind through black stanchion corrals in FIFO order, and step to open desks. Top HUD cards track live utilization, wait time, and annualized delay cost.</p>
+      <p class="status"><span class="pulse-dot running" id="pulseDot"></span><span id="status">Playing · Medium speed</span></p>
+    </section>
+  </div>
+
+  <!-- Comprehensive Case & Operations Data Analysis Section -->
+  <section class="analysis-section" aria-label="Data and Operations Analysis">
+    <div class="analysis-header">
+      <div>
+        <h2>Data &amp; Operations Analysis · Baria Planning Solutions (2010 Case Exhibits)</h2>
+        <p>Live simulation telemetry paired with Harvard Business School Case 4568 benchmarks (Exhibits 4, 5, and 7). Explains why annual averages look "Medium" risk while quarterly surges and dedicated Proposal Support silos trigger missed deadlines.</p>
+      </div>
+      <div class="risk-legend">
+        <span class="tiny" style="margin-right:4px">Baria Risk Rule:</span>
+        <span class="risk-pill risk-low">Low &lt;70%</span>
+        <span class="risk-pill risk-med">Medium 70–85%</span>
+        <span class="risk-pill risk-high">High 85–100%</span>
+        <span class="risk-pill risk-over">Over &gt;100%</span>
+      </div>
+    </div>
+
+    <div class="analysis-grid">
+      <article class="acard">
+        <div class="acard-head">
+          <h3>1. Station &amp; Sector Utilization vs. Exhibit 7 Benchmarks</h3>
+          <span class="tiny">1,760 h/yr capacity</span>
+        </div>
+        <p class="sub-note">Filled bars show <b>live simulated utilization</b> (cumulative service hours ÷ elapsed capacity hours); white tick marks indicate <b>Exhibit 7 full-year benchmarks</b>. Notice how Q4 surges push Manufacturing and Retail into High/Over risk despite moderate annual averages.</p>
+        <div class="util-list" id="utilList"></div>
+      </article>
+
+      <article class="acard">
+        <div class="acard-head">
+          <h3>2. Time Lost &amp; Turnaround Decomposition</h3>
+          <span class="tiny">Hours / request</span>
+        </div>
+        <p class="sub-note">Breaks total turnaround time into <b>Active Service</b> (value-added work), <b>Baseline Queueing</b> (shared-pool congestion), and <b>Dedicated Silo Penalty</b> (extra waiting time lost because industry-dedicated Proposal Support reps cannot assist overloaded sectors).</p>
+        <div class="decomp-group" id="decompGroup"></div>
+        <div class="decomp-legend">
+          <span><i class="swatch" style="background:#3f86f0"></i>Active Service (77.0 h)</span>
+          <span><i class="swatch" style="background:#37d2bd"></i>Baseline Shared Queue Wait</span>
+          <span><i class="swatch" style="background:#ff8a3d"></i>Time Lost to Sector Silos</span>
+        </div>
+        <div class="kpi-strip" id="timeKpiStrip"></div>
+      </article>
+
+      <article class="acard">
+        <div class="acard-head">
+          <h3>3. Exhibit 5 Quarterly Arrival Surges by Industry Sector</h3>
+          <span class="tiny">544 total requests</span>
+        </div>
+        <p class="sub-note">Different fiscal year-ends and selling seasons create sharp quarterly waves. Highlighted column shows the currently active simulation quarter.</p>
+        <table class="q-table" id="quarterlyTable">
+          <thead>
+            <tr>
+              <th>Industry Sector (PS Staff)</th>
+              <th>Q1</th>
+              <th>Q2</th>
+              <th>Q3</th>
+              <th>Q4</th>
+              <th>Annual</th>
+              <th>Peak Qtr Load</th>
+            </tr>
+          </thead>
+          <tbody id="quarterlyTbody"></tbody>
+        </table>
+        <div class="surge-callout" id="surgeCallout"></div>
+      </article>
+
+      <article class="acard">
+        <div class="acard-head">
+          <h3>4. Exhibit 7 Payroll &amp; Cross-Training Cost Trade-Off</h3>
+          <span class="tiny">31 FTEs · $2.63M/yr</span>
+        </div>
+        <p class="sub-note">Pooling Proposal Support requires <b>no new hires</b>—only a one-time cross-training investment (3 weeks loaded compensation per rep, plus 3-month role stability per Jane Albright's findings).</p>
+        <div class="payroll-grid">
+          <div class="pay-box"><small>Data Engineering (8 @ $70k)</small><b>$560,000 / yr</b></div>
+          <div class="pay-box"><small>Data Analysis (7 @ $75k)</small><b>$525,000 / yr</b></div>
+          <div class="pay-box"><small>Proposal Support (13 @ $105k)</small><b>$1,365,000 / yr</b></div>
+          <div class="pay-box"><small>Pricing (3 @ $60k)</small><b>$180,000 / yr</b></div>
+        </div>
+        <div class="tradeoff-summary" id="tradeoffSummary"></div>
+      </article>
+    </div>
+  </section>
+</div>
+
+<script>
+function showError(msg) {
+  const el = document.getElementById('errorBanner');
+  if (el) {
+    el.style.display = 'block';
+    el.textContent = '3D Renderer Error:\n' + msg;
+  }
+}
+window.addEventListener('error', (e) => showError(e.message || String(e)));
+window.addEventListener('unhandledrejection', (e) => showError(e.reason && e.reason.message ? e.reason.message : String(e.reason)));
+</script>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+try {
+  // ============================================================================
+  // 1. SCENE, CAMERA, LIGHTING & PROCEDURAL ARCHITECTURAL SURFACES
+  // ============================================================================
+  const host = document.querySelector('#stage');
+  const labelsLayer = document.querySelector('#labelsLayer');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#0b1422');
+  scene.fog = new THREE.FogExp2('#0b1422', 0.011);
+
+  const initW = Math.max(320, host.clientWidth || 960);
+  const initH = Math.max(320, host.clientHeight || 680);
+
+  const camera = new THREE.PerspectiveCamera(38, initW / initH, 0.1, 180);
+  camera.position.set(0.4, 21.2, 30.8);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(initW, initH, false);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  host.appendChild(renderer.domElement);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0.4, 0.85, 0.5);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.065;
+  controls.screenSpacePanning = true;
+  controls.maxPolarAngle = Math.PI * 0.475;
+  controls.minDistance = 12;
+  controls.maxDistance = 56;
+  controls.update();
+
+  let isSpacePanning = false;
+  function setSpacePanMode(active) {
+    if (isSpacePanning === active) return;
+    isSpacePanning = active;
+    controls.mouseButtons.LEFT = active ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+    renderer.domElement.classList.toggle('pan-mode', active);
+  }
+
+  window.addEventListener('keydown', (ev) => {
+    const activeEl = document.activeElement;
+    const tag = activeEl ? activeEl.tagName : '';
+    const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+    if (ev.code === 'Space') {
+      if (isTyping) return;
+      if (tag === 'BUTTON' && activeEl) activeEl.blur();
+      ev.preventDefault();
+      if (!ev.repeat) setSpacePanMode(true);
+      return;
+    }
+
+    if (!isTyping && !ev.repeat && !ev.metaKey && !ev.ctrlKey && !ev.altKey) {
+      const idx = Number(ev.key) - 1;
+      if (idx >= 0 && idx < CAMERA_PRESETS.length) {
+        ev.preventDefault();
+        selectCameraPreset(idx);
+      }
+    }
+  });
+
+  window.addEventListener('keyup', (ev) => {
+    if (ev.code === 'Space') setSpacePanMode(false);
+  });
+
+  window.addEventListener('blur', () => setSpacePanMode(false));
+
+  scene.add(new THREE.HemisphereLight(0xc8e3ff, 0x1d2a40, 2.05));
+  const sun = new THREE.DirectionalLight(0xfff5e4, 2.35);
+  sun.position.set(-8, 20, 14);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.near = 2;
+  sun.shadow.camera.far = 55;
+  const shadowExtent = 17;
+  sun.shadow.camera.left = -shadowExtent;
+  sun.shadow.camera.right = shadowExtent;
+  sun.shadow.camera.top = shadowExtent;
+  sun.shadow.camera.bottom = -shadowExtent;
+  sun.shadow.bias = -0.0005;
+  scene.add(sun);
+
+  const rimLight = new THREE.DirectionalLight(0x55b8ff, 0.75);
+  rimLight.position.set(14, 11, -10);
+  scene.add(rimLight);
+
+  const mat = (color, roughness = 0.62, metalness = 0.06) =>
+    new THREE.MeshStandardMaterial({ color, roughness, metalness });
+
+  function box(parent, w, h, d, color, x, y, z, opts = {}) {
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, d),
+      new THREE.MeshStandardMaterial({
+        color,
+        roughness: opts.roughness ?? 0.6,
+        metalness: opts.metalness ?? 0.08,
+        emissive: opts.emissive ?? 0x000000,
+        emissiveIntensity: opts.emissiveIntensity ?? 0,
+        transparent: opts.transparent ?? false,
+        opacity: opts.opacity ?? 1
+      })
+    );
+    m.position.set(x, y, z);
+    m.castShadow = opts.castShadow ?? true;
+    m.receiveShadow = opts.receiveShadow ?? true;
+    parent.add(m);
+    return m;
+  }
+
+  function makeBrickTileTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#242e3f';
+    ctx.fillRect(0, 0, 512, 512);
+
+    const rows = 16;
+    const cols = 8;
+    const bh = 512 / rows;
+    const bw = 512 / cols;
+    const palettes = ['#5d3b35', '#68423b', '#533530', '#4d3942'];
+
+    for (let r = 0; r < rows; r++) {
+      const stagger = (r % 2) * (bw * 0.5);
+      for (let col = -1; col <= cols; col++) {
+        const tone = palettes[(r * 3 + col * 7 + 28) % palettes.length];
+        ctx.fillStyle = tone;
+        ctx.fillRect(col * bw + stagger + 2, r * bh + 2, bw - 4, bh - 4);
+        ctx.fillStyle = 'rgba(255,255,255,0.04)';
+        ctx.fillRect(col * bw + stagger + 2, r * bh + 2, bw - 4, 2);
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(6, 4);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  function makeStoneApronTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#142032';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = '#2a3f5d';
+    ctx.lineWidth = 3;
+    const size = 64;
+    for (let y = 0; y < 256; y += size) {
+      for (let x = 0; x < 256; x += size) {
+        ctx.fillStyle = ((x + y) / size) % 2 === 0 ? '#1b2b42' : '#172539';
+        ctx.fillRect(x + 2, y + 2, size - 4, size - 4);
+        ctx.strokeRect(x + 1, y + 1, size - 2, size - 2);
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(8, 2.5);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  // ============================================================================
+  // 2. LAYOUT CONSTANTS & ARCHITECTURAL FLOOR / APRON
+  // ============================================================================
+  const DEPTH_SCALE = 1.5;
+  const QUEUE_Z = 1.85 * DEPTH_SCALE;
+  const SERVICE_Z = -1.45 * DEPTH_SCALE;
+  const QUEUE_BAY_DEPTH = 2.25 * DEPTH_SCALE;
+  const SERVICE_BAY_DEPTH = 2.55 * DEPTH_SCALE;
+  const STATION_WIDTHS = [4.1, 4.1, 5.6, 3.9];
+  const STATION_GAP = 1.6;
+  const STATION_SPAN = STATION_WIDTHS.reduce((a, b) => a + b, 0) + STATION_GAP * (STATION_WIDTHS.length - 1);
+  const STATION_XS = (() => {
+    const xs = [];
+    let cursor = -STATION_SPAN / 2;
+    for (const w of STATION_WIDTHS) {
+      xs.push(cursor + w / 2);
+      cursor += w + STATION_GAP;
+    }
+    return xs;
+  })();
+
+  const HALL_HALF_X = STATION_SPAN / 2 + 0.75;
+  const HALL_Z_FRONT = QUEUE_Z + QUEUE_BAY_DEPTH / 2 + 0.9;
+  const HALL_Z_BACK = SERVICE_Z - SERVICE_BAY_DEPTH / 2 - 0.65;
+  const HALL_DEPTH = HALL_Z_FRONT - HALL_Z_BACK;
+  const HALL_CENTER_Z = (HALL_Z_FRONT + HALL_Z_BACK) / 2;
+
+  const ARRIVAL_X = STATION_XS[0];
+  const COMPLETION_X = STATION_XS[3] + 2.0;
+  const SPAWN_Z = QUEUE_Z + QUEUE_BAY_DEPTH / 2 + 0.9 + (HALL_DEPTH * 0.6) + 2.5;
+
+  const STATION_Y_SCALE = 1.25;
+  const CHARACTER_SCALE = 0.75;
+
+  const APRON_DEPTH = HALL_DEPTH * 0.6;
+  const APRON_CENTER_Z = HALL_Z_FRONT + APRON_DEPTH / 2;
+  const APRON_WIDTH = HALL_HALF_X * 2 + 1.4;
+  const GROUND_FRONT_Z = APRON_CENTER_Z + APRON_DEPTH / 2 + 4;
+  const GROUND_BACK_Z = HALL_Z_BACK - 4;
+
+  const outerGround = new THREE.Mesh(
+    new THREE.PlaneGeometry(APRON_WIDTH + 10, GROUND_FRONT_Z - GROUND_BACK_Z),
+    mat('#08101c', 0.95, 0.02)
+  );
+  outerGround.rotation.x = -Math.PI / 2;
+  outerGround.position.set(0, -0.26, (GROUND_FRONT_Z + GROUND_BACK_Z) / 2);
+  outerGround.receiveShadow = true;
+  scene.add(outerGround);
+
+  const indoorHall = new THREE.Mesh(
+    new THREE.BoxGeometry(HALL_HALF_X * 2, 0.24, HALL_DEPTH),
+    new THREE.MeshStandardMaterial({ map: makeBrickTileTexture(), roughness: 0.78, metalness: 0.06 })
+  );
+  indoorHall.position.set(0, -0.12, HALL_CENTER_Z);
+  indoorHall.receiveShadow = true;
+  scene.add(indoorHall);
+
+  box(scene, HALL_HALF_X * 2, 0.46, 0.22, '#22344f', 0, 0.23, HALL_Z_BACK + 0.11);
+  box(scene, 0.22, 0.46, HALL_DEPTH, '#22344f', -HALL_HALF_X + 0.01, 0.23, HALL_CENTER_Z);
+  box(scene, 0.22, 0.46, HALL_DEPTH, '#22344f', HALL_HALF_X - 0.01, 0.23, HALL_CENTER_Z);
+
+  const DOCK_OPEN_W = 2.3;
+  (function buildSouthWall(arrivalX, completionX) {
+    const wallZ = HALL_Z_FRONT - 0.11;
+    const leftCapEnd = arrivalX - DOCK_OPEN_W / 2;
+    box(scene, leftCapEnd - (-HALL_HALF_X), 0.34, 0.22, '#283d5c', (-HALL_HALF_X + leftCapEnd) / 2, 0.17, wallZ);
+    const midStart = arrivalX + DOCK_OPEN_W / 2;
+    const midEnd = completionX - DOCK_OPEN_W / 2;
+    box(scene, midEnd - midStart, 0.34, 0.22, '#283d5c', (midStart + midEnd) / 2, 0.17, wallZ);
+    const rightCapStart = completionX + DOCK_OPEN_W / 2;
+    box(scene, HALL_HALF_X - rightCapStart, 0.34, 0.22, '#283d5c', (rightCapStart + HALL_HALF_X) / 2, 0.17, wallZ);
+  })(ARRIVAL_X, COMPLETION_X);
+
+  const plazaApron = new THREE.Mesh(
+    new THREE.BoxGeometry(APRON_WIDTH, 0.18, APRON_DEPTH),
+    new THREE.MeshStandardMaterial({ map: makeStoneApronTexture(), roughness: 0.85, metalness: 0.08 })
+  );
+  plazaApron.position.set(0, -0.15, APRON_CENTER_Z);
+  plazaApron.receiveShadow = true;
+  scene.add(plazaApron);
+
+  box(scene, APRON_WIDTH + 0.1, 0.08, 0.14, '#364d6e', 0, -0.05, APRON_CENTER_Z + APRON_DEPTH / 2 + 0.1);
+
+  function addPlanter(x, z) {
+    const pg = new THREE.Group();
+    pg.position.set(x, 0, z);
+    box(pg, 0.85, 0.42, 0.85, '#334866', 0, 0.15, 0);
+    const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 1), mat('#2b6e52', 0.85, 0.02));
+    bush.position.y = 0.52;
+    bush.castShadow = true;
+    pg.add(bush);
+    scene.add(pg);
+  }
+  const planterZ = HALL_Z_FRONT + 0.5;
+  addPlanter(ARRIVAL_X - 2.4, planterZ);
+  addPlanter(ARRIVAL_X + 2.6, planterZ);
+  addPlanter(COMPLETION_X - 2.7, planterZ);
+  addPlanter(COMPLETION_X + 1.6, planterZ);
+
+  // ============================================================================
+  // 3. CASE BENCHMARKS (EXHIBITS 4, 5, 7), STATIONS & TOP HUD TELEMETRY
+  // ============================================================================
+  const stations = [
+    { name: 'Data Engineering', short: 'ENGINEERING', x: STATION_XS[0], z: 0, width: STATION_WIDTHS[0], color: '#55b8ff', hex: 0x55b8ff, staff: 8, mean: 19.61, ex7Util: 75.8, salary: 70000, sectorStaff: null },
+    { name: 'Data Analysis', short: 'ANALYSIS', x: STATION_XS[1], z: 0, width: STATION_WIDTHS[1], color: '#37d2bd', hex: 0x37d2bd, staff: 7, mean: 17.99, ex7Util: 79.4, salary: 75000, sectorStaff: null },
+    { name: 'Proposal Support', short: 'PROPOSAL SUPPORT', x: STATION_XS[2], z: 0, width: STATION_WIDTHS[2], color: '#ffbd54', hex: 0xffbd54, staff: 13, mean: 31.75, ex7Util: 75.5, salary: 105000, sectorStaff: [3, 3, 5, 2] },
+    { name: 'Pricing', short: 'PRICING', x: STATION_XS[3], z: 0, width: STATION_WIDTHS[3], color: '#b788ff', hex: 0xb788ff, staff: 3, mean: 6.57, ex7Util: 67.7, salary: 60000, sectorStaff: null }
+  ];
+
+  // Exhibit 4 service time bounds [min, max, mean, sd] by station (0..3) and request type (0..3)
+  const EXHIBIT_4_DIST = [
+    [[12, 85, 24, 16], [4, 21, 8, 3], [9, 77, 22, 15], [8, 65, 20, 13]],
+    [[11, 80, 24, 15], [7, 31, 12, 4], [9, 55, 16, 10], [3, 29, 10, 4]],
+    [[18, 155, 44, 30], [8, 61, 22, 9], [11, 107, 29, 20], [6, 42, 12, 9]],
+    [[4, 24, 8, 3], [3, 8, 4, 1], [2, 16, 6, 2], [3, 17, 6, 2]]
+  ];
+
+  // Exhibit 5 quarterly arrival counts by sector [Q1, Q2, Q3, Q4]
+  const SECTOR_QUARTER_TOTALS = [
+    [35, 37, 31, 32], // Energy (135)
+    [15, 29, 42, 18], // Government (104)
+    [38, 45, 45, 83], // Manufacturing (211)
+    [39, 23, 16, 16]  // Retail & Other (94)
+  ];
+  const SECTOR_ANNUAL_TOTALS = [135, 104, 211, 94];
+  const QUARTER_TOTALS = [127, 134, 134, 149]; // Total = 544
+  const SECTOR_EX7_UTIL = [81.2, 62.5, 76.1, 84.8];
+
+  const sectorWeights = [3, 3, 5, 2];
+  const sectorTotal = sectorWeights.reduce((a, b) => a + b, 0);
+  const sectorBandsX = [-2.8, -1.42, -0.22, 1.38, 2.8];
+  const sectorShortNames = ['Energy', 'Government', 'Manufacturing', 'Retail'];
+  const sectorColors = ['#ff3b3b', '#ff8a3d', '#ffd23f', '#e8580c'];
+  const sectorHexVals = [0xff3b3b, 0xff8a3d, 0xffd23f, 0xe8580c];
+
+  function sectorBand(i) {
+    const x0 = sectorBandsX[i], x1 = sectorBandsX[i + 1];
+    return { x0, x1, center: (x0 + x1) / 2, width: x1 - x0 };
+  }
+
+  const sectorDeskStart = [];
+  (() => {
+    let acc = 0;
+    for (const w of sectorWeights) {
+      sectorDeskStart.push(acc);
+      acc += w;
+    }
+  })();
+
+  const MONTHS_2010 = [
+    { name: 'Jan', days: 31 },
+    { name: 'Feb', days: 28 },
+    { name: 'Mar', days: 31 },
+    { name: 'Apr', days: 30 },
+    { name: 'May', days: 31 },
+    { name: 'Jun', days: 30 },
+    { name: 'Jul', days: 31 },
+    { name: 'Aug', days: 31 },
+    { name: 'Sep', days: 30 },
+    { name: 'Oct', days: 31 },
+    { name: 'Nov', days: 30 },
+    { name: 'Dec', days: 31 }
+  ];
+
+  function formatSimDate2010(hours) {
+    const frac = Math.min(0.9999, Math.max(0, hours / 1760));
+    let dayOfYear = Math.floor(frac * 365);
+    for (let m = 0; m < MONTHS_2010.length; m++) {
+      if (dayOfYear < MONTHS_2010[m].days) {
+        return `${MONTHS_2010[m].name} ${dayOfYear + 1}, 2010`;
+      }
+      dayOfYear -= MONTHS_2010[m].days;
+    }
+    return 'Dec 31, 2010';
+  }
+
+  function updateStationHudCards() {
+    const effHours = Math.max(12, totalElapsedSimHours);
+    const rate = Math.max(0, Number(document.querySelector('#costPerHour')?.value) || 0);
+    for (let i = 0; i < 4; i++) {
+      const cumUtil = (liveStationServiceHrs[i] / (stations[i].staff * effHours)) * 100;
+      const liveUtil = Math.min(135, Math.max(0, cumUtil));
+      const servedCount = Math.max(1, liveStationServedCount[i]);
+      const avgWait = liveStationWaitHrs[i] / servedCount;
+      // Cumulative YTD waiting cost (monotonically increases; never divides by elapsed hours)
+      const cumulativeWaitCost = liveStationWaitHrs[i] * rate;
+      const barColor = liveUtil > 100 ? '#ef4444' : liveUtil >= 85 ? '#ff6b6b' : liveUtil >= 70 ? '#ffbd54' : '#37d2bd';
+
+      const utilEl = document.querySelector(`#hudUtil${i}`);
+      const barEl = document.querySelector(`#hudBar${i}`);
+      const waitEl = document.querySelector(`#hudWait${i}`);
+      const costEl = document.querySelector(`#hudCost${i}`);
+      if (utilEl) utilEl.textContent = `${liveUtil.toFixed(0)}%`;
+      if (barEl) {
+        barEl.style.width = `${Math.min(100, liveUtil)}%`;
+        barEl.style.background = barColor;
+      }
+      if (waitEl) waitEl.textContent = `${avgWait.toFixed(1)}h`;
+      if (costEl) costEl.textContent = `$${Math.round(cumulativeWaitCost / 1000)}k`;
+    }
+  }
+
+  const arrivalPos = new THREE.Vector3(ARRIVAL_X, 0.06, APRON_CENTER_Z + 0.35);
+  const completionPos = new THREE.Vector3(COMPLETION_X, 0.06, APRON_CENTER_Z + 0.35);
+
+  const projectedLabels = [];
+  function addHtmlLabel(worldPos, html, className = '') {
+    const el = document.createElement('div');
+    el.className = `scene-tag ${className}`;
+    el.innerHTML = html;
+    labelsLayer.appendChild(el);
+    projectedLabels.push({ pos: worldPos, el });
+    return el;
+  }
+
+  const inDock = new THREE.Group();
+  inDock.position.copy(arrivalPos);
+  scene.add(inDock);
+  const inRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.72, 0.07, 14, 36),
+    new THREE.MeshStandardMaterial({ color: '#55b8ff', emissive: '#1e76c7', emissiveIntensity: 0.45 })
+  );
+  inRing.rotation.x = Math.PI / 2;
+  inRing.position.y = 0.14;
+  inDock.add(inRing);
+  addHtmlLabel(new THREE.Vector3(arrivalPos.x, 1.35, arrivalPos.z + 0.55), 'INPUT · REQUESTS IN', 'tag-portal');
+
+  const outDock = new THREE.Group();
+  outDock.position.copy(completionPos);
+  scene.add(outDock);
+  const outRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.72, 0.07, 14, 36),
+    new THREE.MeshStandardMaterial({ color: '#37d2bd', emissive: '#148f7e', emissiveIntensity: 0.45 })
+  );
+  outRing.rotation.x = Math.PI / 2;
+  outRing.position.y = 0.14;
+  outDock.add(outRing);
+
+  const flagCanvas = document.createElement('canvas');
+  flagCanvas.width = 160;
+  flagCanvas.height = 100;
+  const fctx = flagCanvas.getContext('2d');
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 5; c++) {
+      fctx.fillStyle = (r + c) % 2 === 0 ? '#f4f8ff' : '#0f1827';
+      fctx.fillRect(c * 32, r * 25, 32, 25);
+    }
+  }
+  const flagTex = new THREE.CanvasTexture(flagCanvas);
+  flagTex.colorSpace = THREE.SRGBColorSpace;
+  const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.75, 12), mat('#dce8f6', 0.3, 0.6));
+  flagPole.position.set(0.75, 0.88, -0.42);
+  flagPole.castShadow = true;
+  const flagMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.85, 0.52),
+    new THREE.MeshStandardMaterial({ map: flagTex, side: THREE.DoubleSide, roughness: 0.5 })
+  );
+  flagMesh.position.set(1.18, 1.42, -0.42);
+  flagMesh.rotation.y = -0.18;
+  outDock.add(flagPole, flagMesh);
+  addHtmlLabel(new THREE.Vector3(completionPos.x, 2.05, completionPos.z + 0.45), 'OUTPUT · FINISH', 'tag-portal out');
+
+  // --- Airport-Style Black Stanchion Corrals & Barrier Straps ---
+  const stanchionBaseGeo = new THREE.CylinderGeometry(0.095, 0.115, 0.025, 16);
+  const stanchionPostGeo = new THREE.CylinderGeometry(0.022, 0.025, 0.34, 12);
+  const stanchionCapGeo = new THREE.SphereGeometry(0.032, 12, 10);
+  const stanchionMat = new THREE.MeshStandardMaterial({ color: '#11161f', metalness: 0.72, roughness: 0.28 });
+  const stanchionCapMat = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.85, roughness: 0.22 });
+  const strapMat = new THREE.MeshStandardMaterial({ color: '#181e29', roughness: 0.55, metalness: 0.15 });
+  const floorGuideMat = new THREE.MeshBasicMaterial({ color: '#3b5882', transparent: true, opacity: 0.45 });
+
+  function addStanchionPost(parent, x, z, baseY = 0.12) {
+    const pg = new THREE.Group();
+    pg.position.set(x, baseY, z);
+    const base = new THREE.Mesh(stanchionBaseGeo, stanchionMat);
+    base.position.y = 0.012;
+    base.castShadow = true;
+    base.receiveShadow = true;
+    const post = new THREE.Mesh(stanchionPostGeo, stanchionMat);
+    post.position.y = 0.18;
+    post.castShadow = true;
+    const cap = new THREE.Mesh(stanchionCapGeo, stanchionCapMat);
+    cap.position.y = 0.355;
+    pg.add(base, post, cap);
+    parent.add(pg);
+  }
+
+  function addBarrierStrap(parent, x1, z1, x2, z2, baseY = 0.12) {
+    const dx = x2 - x1;
+    const dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    if (len < 0.05) return;
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(len, 0.032, 0.012), strapMat);
+    strap.position.set((x1 + x2) / 2, baseY + 0.31, (z1 + z2) / 2);
+    strap.rotation.y = -Math.atan2(dz, dx);
+    strap.castShadow = true;
+    parent.add(strap);
+  }
+
+  function buildSharedAirportCorral(parent, width, stationX) {
+    const corralGroup = new THREE.Group();
+    parent.add(corralGroup);
+    const baseY = 0.12;
+    const halfW = width / 2 - 0.34;
+    const rowZs = [
+      QUEUE_Z - 1.15,
+      QUEUE_Z - 0.38,
+      QUEUE_Z + 0.39,
+      QUEUE_Z + 1.16
+    ];
+    const aisleMidZs = [
+      (rowZs[0] + rowZs[1]) / 2,
+      (rowZs[1] + rowZs[2]) / 2,
+      (rowZs[2] + rowZs[3]) / 2
+    ];
+
+    for (let r = 0; r < rowZs.length; r++) {
+      const z = rowZs[r];
+      let xStart = -halfW;
+      let xEnd = halfW;
+      if (r === 0) xStart = -halfW + 0.52;
+      if (r === 1) xEnd = halfW - 0.52;
+      if (r === 2) xStart = -halfW + 0.52;
+      if (r === 3) xEnd = halfW - 0.52;
+
+      const span = xEnd - xStart;
+      const segs = Math.max(2, Math.round(span / 1.15));
+      for (let s = 0; s <= segs; s++) {
+        addStanchionPost(corralGroup, xStart + (s / segs) * span, z, baseY);
+      }
+      addBarrierStrap(corralGroup, xStart, z, xEnd, z, baseY);
+    }
+
+    addStanchionPost(corralGroup, -halfW, rowZs[1], baseY);
+    addStanchionPost(corralGroup, -halfW, rowZs[2], baseY);
+    addBarrierStrap(corralGroup, -halfW, rowZs[1], -halfW, rowZs[2], baseY);
+
+    addStanchionPost(corralGroup, halfW, rowZs[2], baseY);
+    addStanchionPost(corralGroup, halfW, rowZs[3], baseY);
+    addBarrierStrap(corralGroup, halfW, rowZs[2], halfW, rowZs[3], baseY);
+
+    addStanchionPost(corralGroup, halfW, rowZs[0], baseY);
+    addStanchionPost(corralGroup, halfW, rowZs[1], baseY);
+    addBarrierStrap(corralGroup, halfW, rowZs[0], halfW, rowZs[1], baseY);
+
+    const slotLocalPts = [];
+    const perRow = Math.max(5, Math.floor((halfW * 2 - 0.35) / 0.44));
+    for (let a = 0; a < aisleMidZs.length; a++) {
+      const z = aisleMidZs[a];
+      const leftToRight = (a % 2 === 0);
+      for (let k = 0; k < perRow; k++) {
+        const u = perRow === 1 ? 0.5 : k / (perRow - 1);
+        const lx = leftToRight
+          ? -halfW + 0.25 + u * (halfW * 2 - 0.5)
+          : halfW - 0.25 - u * (halfW * 2 - 0.5);
+        slotLocalPts.push(new THREE.Vector3(stationX + lx, 0.13, z));
+
+        const pad = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), floorGuideMat);
+        pad.rotation.x = -Math.PI / 2;
+        pad.position.set(lx, baseY + 0.004, z);
+        corralGroup.add(pad);
+      }
+    }
+
+    const exitLocalX = -halfW + 0.26;
+    const exitWorld = new THREE.Vector3(stationX + exitLocalX, 0.13, QUEUE_Z - 1.38);
+    const entryWorld = new THREE.Vector3(stationX + halfW - 0.26, 0.13, QUEUE_Z + 1.38);
+
+    return { group: corralGroup, slots: slotLocalPts, exitWorld, entryWorld };
+  }
+
+  function buildDedicatedSectorCorrals(parent, stationX) {
+    const corralGroup = new THREE.Group();
+    parent.add(corralGroup);
+    const baseY = 0.12;
+    const zBack = QUEUE_Z + 1.25;
+    const zFront = QUEUE_Z - 1.25;
+    const zMid = QUEUE_Z;
+
+    const sectorSlots = [[], [], [], []];
+    const sectorExits = [];
+    const sectorEntries = [];
+
+    for (let sec = 0; sec < 4; sec++) {
+      const band = sectorBand(sec);
+      const railOffset = Math.min(0.28, band.width * 0.24);
+      const xLeft = band.center - railOffset;
+      const xRight = band.center + railOffset;
+
+      for (const z of [zBack, zMid, zFront]) {
+        addStanchionPost(corralGroup, xLeft, z, baseY);
+        addStanchionPost(corralGroup, xRight, z, baseY);
+      }
+      addBarrierStrap(corralGroup, xLeft, zBack, xLeft, zFront, baseY);
+      addBarrierStrap(corralGroup, xRight, zBack, xRight, zFront, baseY);
+
+      const slotsCount = 6;
+      for (let k = 0; k < slotsCount; k++) {
+        const u = k / (slotsCount - 1);
+        const sz = zFront + 0.18 + u * (zBack - zFront - 0.36);
+        sectorSlots[sec].push(new THREE.Vector3(stationX + band.center, 0.13, sz));
+
+        const pad = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.22), floorGuideMat);
+        pad.rotation.x = -Math.PI / 2;
+        pad.position.set(band.center, baseY + 0.004, sz);
+        corralGroup.add(pad);
+      }
+
+      sectorExits.push(new THREE.Vector3(stationX + band.center, 0.13, zFront - 0.25));
+      sectorEntries.push(new THREE.Vector3(stationX + band.center, 0.13, zBack + 0.25));
+    }
+
+    return { group: corralGroup, sectorSlots, sectorExits, sectorEntries };
+  }
+
+  const workstationSlots = [[], [], [], []];
+  const stationCorrals = [null, null, null, null];
+  let proposalDedicatedCorral = null;
+  let proposalPooledCorral = null;
+
+  const sectorDividers = [];
+  const sectorTagEls = [];
+  const flowCurves = [];
+  const flowMarkers = [];
+
+  const trackMat = new THREE.MeshStandardMaterial({
+    color: '#55b8ff',
+    emissive: '#1762a8',
+    emissiveIntensity: 0.35,
+    roughness: 0.35
+  });
+  const markerMat = new THREE.MeshBasicMaterial({ color: '#8fd0ff' });
+
+  const brassMat = new THREE.MeshStandardMaterial({ color: '#c9a24b', metalness: 0.85, roughness: 0.28, emissive: '#5c4210', emissiveIntensity: 0.08 });
+  const sillyHoseMat = new THREE.MeshStandardMaterial({ color: '#ff8fc6', roughness: 0.5, metalness: 0.12, emissive: '#ff3f9e', emissiveIntensity: 0.1 });
+  const sillyStripeMat = new THREE.MeshStandardMaterial({ color: '#b788ff', roughness: 0.45, metalness: 0.15, emissive: '#7a3fe0', emissiveIntensity: 0.18 });
+  const sectorHoseMats = sectorColors.map(c => new THREE.MeshStandardMaterial({
+    color: c, roughness: 0.45, metalness: 0.15,
+    emissive: c, emissiveIntensity: 0.3
+  }));
+  const liquidMat = new THREE.MeshStandardMaterial({ color: '#d7f1ff', transparent: true, opacity: 0.0, emissive: '#6fd0ff', emissiveIntensity: 0.6, roughness: 0.15, side: THREE.DoubleSide });
+  const armMat = new THREE.MeshStandardMaterial({ color: '#2c3b55', metalness: 0.45, roughness: 0.4 });
+  const stickerPadMat = new THREE.MeshStandardMaterial({ color: '#f4efe0', roughness: 0.4 });
+  const stickerDecalMat = new THREE.MeshStandardMaterial({ color: '#ffd166', emissive: '#ff9f1c', emissiveIntensity: 0.1, roughness: 0.3 });
+  const allDeskMachines = [];
+
+  const DESK_TOP_Y = 0.32;
+  const BOOM_Y = 1.02;
+  const POST_Z_OFFSET = -0.17;
+  function buildOverheadSupport(group, x, z) {
+    const postH = BOOM_Y - DESK_TOP_Y;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, postH, 8), armMat);
+    post.position.set(x, DESK_TOP_Y + postH / 2, z + POST_Z_OFFSET);
+    post.castShadow = true;
+    group.add(post);
+    const boomLen = Math.abs(POST_Z_OFFSET) + 0.02;
+    const boom = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, boomLen), armMat);
+    boom.position.set(x, BOOM_Y, z + POST_Z_OFFSET / 2);
+    boom.castShadow = true;
+    group.add(boom);
+    box(group, 0.07, 0.025, 0.07, '#1a2a42', x, DESK_TOP_Y + 0.012, z + POST_Z_OFFSET, { castShadow: false });
+  }
+
+  function buildBrassNozzle(group, x, z) {
+    buildOverheadSupport(group, x, z);
+    const piston = new THREE.Group();
+    piston.position.set(x, BOOM_Y, z);
+    group.add(piston);
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.026, 0.34, 10), brassMat);
+    pipe.position.y = -0.17;
+    pipe.castShadow = true;
+    piston.add(pipe);
+    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.01, 8, 14), brassMat);
+    ring1.rotation.x = Math.PI / 2;
+    ring1.position.y = -0.06;
+    piston.add(ring1);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.05, 10), brassMat);
+    tip.position.y = -0.36;
+    tip.rotation.x = Math.PI;
+    piston.add(tip);
+    const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.16, 8), liquidMat.clone());
+    liquid.position.y = -0.46;
+    piston.add(liquid);
+    return { kind: 0, piston, liquid, level: 0, targetLevel: 0 };
+  }
+
+  function buildCurlyTube(group, x, z, mat2) {
+    buildOverheadSupport(group, x, z);
+    const pts = [];
+    const turns = 1.8, segs = 24, rad = 0.05, h0 = BOOM_Y, h1 = BOOM_Y - 0.4;
+    for (let k = 0; k <= segs; k++) {
+      const t = k / segs;
+      const ang = t * turns * Math.PI * 2;
+      pts.push(new THREE.Vector3(x + Math.cos(ang) * rad * (1 - t * 0.3), h0 + (h1 - h0) * t, z + Math.sin(ang) * rad * (1 - t * 0.3)));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const tubeMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.018, 8, false), mat2);
+    tubeMesh.castShadow = true;
+    const piston = new THREE.Group();
+    piston.add(tubeMesh);
+    group.add(piston);
+    const tipWorld = pts[pts.length - 1];
+    const nozzleTip = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 10), mat2);
+    nozzleTip.position.copy(tipWorld);
+    piston.add(nozzleTip);
+    const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.14, 8), liquidMat.clone());
+    liquid.position.set(tipWorld.x, tipWorld.y - 0.09, tipWorld.z);
+    piston.add(liquid);
+    return { kind: 1, piston, liquid, level: 0, targetLevel: 0 };
+  }
+
+  const pumpShapeGeos = [
+    new THREE.SphereGeometry(0.044, 14, 14),
+    new THREE.ConeGeometry(0.05, 0.05, 3),
+    new THREE.BoxGeometry(0.07, 0.034, 0.07),
+    null
+  ];
+  function buildEqualsPumpSegment(mat2) {
+    const grp = new THREE.Group();
+    const barGeo = new THREE.BoxGeometry(0.078, 0.018, 0.026);
+    const barTop = new THREE.Mesh(barGeo, mat2);
+    barTop.position.y = 0.016;
+    const barBottom = new THREE.Mesh(barGeo, mat2);
+    barBottom.position.y = -0.016;
+    grp.add(barTop, barBottom);
+    return grp;
+  }
+
+  function buildAccordionHose(group, x, z, mat2 = sillyStripeMat, sectorIdx = 0) {
+    buildOverheadSupport(group, x, z);
+    const piston = new THREE.Group();
+    piston.position.set(x, BOOM_Y, z);
+    group.add(piston);
+    const segCount = 4;
+    const segGeo = pumpShapeGeos[sectorIdx];
+    for (let k = 0; k < segCount; k++) {
+      const seg = sectorIdx === 3
+        ? buildEqualsPumpSegment(mat2)
+        : new THREE.Mesh(segGeo, mat2);
+      if (sectorIdx === 1) seg.rotation.y = Math.PI / 6;
+      seg.position.y = -k * 0.075;
+      seg.castShadow = true;
+      piston.add(seg);
+    }
+    const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.14, 8), liquidMat.clone());
+    liquid.position.y = -segCount * 0.075 - 0.08;
+    piston.add(liquid);
+    return { kind: 2, piston, liquid, level: 0, targetLevel: 0 };
+  }
+
+  function buildStampArm(group, x, z) {
+    buildOverheadSupport(group, x, z);
+    const piston = new THREE.Group();
+    piston.position.set(x, BOOM_Y, z);
+    group.add(piston);
+    const armBox = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.3, 0.05), armMat);
+    armBox.position.y = -0.1;
+    piston.add(armBox);
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.025, 16), stickerPadMat);
+    pad.position.y = -0.26;
+    piston.add(pad);
+    const decal = new THREE.Mesh(new THREE.CircleGeometry(0.055, 16), stickerDecalMat);
+    decal.rotation.x = -Math.PI / 2;
+    decal.position.y = -0.253;
+    piston.add(decal);
+    return { kind: 3, piston, level: 0, targetLevel: 0 };
+  }
+
+  function animateStationMachines(dt) {
+    for (const m of allDeskMachines) {
+      m.level += (m.targetLevel - m.level) * (1 - Math.exp(-10 * dt));
+      if (m.kind === 0) {
+        m.piston.position.y = THREE.MathUtils.lerp(BOOM_Y, BOOM_Y - 0.12, m.level);
+        m.liquid.material.opacity = m.level > 0.3 ? 0.85 : 0;
+      } else if (m.kind === 1) {
+        m.piston.position.y = -0.05 * m.level;
+        m.liquid.material.opacity = m.level > 0.3 ? 0.8 : 0;
+      } else if (m.kind === 2) {
+        m.piston.position.y = THREE.MathUtils.lerp(BOOM_Y, BOOM_Y - 0.12, m.level);
+        m.liquid.material.opacity = m.level > 0.3 ? 0.8 : 0;
+      } else if (m.kind === 3) {
+        m.piston.position.y = THREE.MathUtils.lerp(BOOM_Y, BOOM_Y - 0.18, m.level);
+      }
+    }
+  }
+
+  function createFlowTrack(pts, radius = 0.05, markerCount = 3, pushToFlowCurves = true) {
+    const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)));
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 44, radius, 10, false), trackMat);
+    tube.receiveShadow = true;
+    scene.add(tube);
+    if (pushToFlowCurves) flowCurves.push(curve);
+
+    for (let i = 0; i < markerCount; i++) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.24, 10), markerMat);
+      scene.add(cone);
+      flowMarkers.push({ mesh: cone, curve, t: i / markerCount });
+    }
+    return curve;
+  }
+
+  const stationLabelEls = [];
+
+  for (let i = 0; i < stations.length; i++) {
+    const s = stations[i];
+    const g = new THREE.Group();
+    g.position.set(s.x, 0, s.z);
+    g.scale.set(1, STATION_Y_SCALE, 1);
+    scene.add(g);
+    s.group = g;
+
+    const qBay = box(g, s.width, 0.12, QUEUE_BAY_DEPTH, '#17273e', 0, 0.06, QUEUE_Z, { roughness: 0.82 });
+    const sBay = box(g, s.width, 0.22, SERVICE_BAY_DEPTH, '#1e3554', 0, 0.11, SERVICE_Z, {
+      roughness: 0.45,
+      metalness: 0.2,
+      emissive: s.hex,
+      emissiveIntensity: 0.08
+    });
+    qBay.userData = { stationIndex: i };
+    sBay.userData = { stationIndex: i };
+
+    if (i === 2) {
+      proposalPooledCorral = buildSharedAirportCorral(g, s.width, s.x);
+      proposalPooledCorral.group.visible = false;
+      proposalDedicatedCorral = buildDedicatedSectorCorrals(g, s.x);
+      stationCorrals[2] = proposalDedicatedCorral;
+    } else {
+      stationCorrals[i] = buildSharedAirportCorral(g, s.width, s.x);
+    }
+
+    box(g, s.width - 0.14, 0.07, 0.1, s.color, 0, 0.24, SERVICE_Z - 1.2, {
+      emissive: s.hex,
+      emissiveIntensity: 0.4
+    });
+
+    const EQ_BACK = s.width * 0.2;
+    if (i === 0) {
+      for (let r = 0; r < 3; r++) {
+        box(g, 0.5, 1.05, 0.48, '#10243c', -0.95 + r * 0.95, 0.74, SERVICE_Z - 0.55 - EQ_BACK);
+        for (let k = 0; k < 3; k++) {
+          box(g, 0.28, 0.05, 0.04, '#55b8ff', -0.95 + r * 0.95, 0.48 + k * 0.25, SERVICE_Z - 0.29 - EQ_BACK, {
+            emissive: 0x1687ff,
+            emissiveIntensity: 0.55
+          });
+        }
+      }
+    } else if (i === 1) {
+      box(g, 1.45, 0.92, 0.1, '#12243b', -0.15, 0.68, SERVICE_Z - 0.72 - EQ_BACK);
+      box(g, 1.25, 0.72, 0.06, '#0d3b46', -0.15, 0.7, SERVICE_Z - 0.65 - EQ_BACK, {
+        emissive: 0x13888b,
+        emissiveIntensity: 0.35
+      });
+      for (let k = 0; k < 4; k++) {
+        box(g, 0.16, 0.22 + k * 0.1, 0.08, '#37d2bd', -0.62 + k * 0.3, 0.45 + k * 0.05, SERVICE_Z - 0.58 - EQ_BACK);
+      }
+    } else if (i === 2) {
+      box(g, 1.2, 0.08, 0.85, '#e8edf2', -0.8, 0.26, SERVICE_Z - 0.55 - EQ_BACK);
+      box(g, 1.05, 0.07, 0.75, '#ffd078', -0.8, 0.34, SERVICE_Z - 0.52 - EQ_BACK);
+      box(g, 0.12, 0.68, 0.12, '#8b632c', 0.95, 0.56, SERVICE_Z - 0.55 - EQ_BACK);
+    } else if (i === 3) {
+      box(g, 0.72, 0.14, 0.62, '#18243c', -0.35, 0.29, SERVICE_Z - 0.55 - EQ_BACK);
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          box(g, 0.12, 0.06, 0.12, '#d8c9ff', -0.58 + c * 0.22, 0.38 + r * 0.12, SERVICE_Z - 0.55 - EQ_BACK);
+        }
+      }
+      for (let k = 0; k < 3; k++) {
+        const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.06, 18), mat('#f0b33f', 0.3, 0.6));
+        coin.rotation.x = Math.PI / 2;
+        coin.position.set(0.55 + k * 0.3, 0.26, SERVICE_Z - 0.35 - EQ_BACK);
+        g.add(coin);
+      }
+    }
+
+    const nStaff = s.staff;
+    if (i === 2) {
+      for (let sec = 0; sec < 4; sec++) {
+        const band = sectorBand(sec);
+        const count = sectorWeights[sec];
+        const secCols = count >= 5 ? 3 : count >= 3 ? 2 : 1;
+        const secRows = Math.ceil(count / secCols);
+        const padX = 0.16;
+        const bandSpan = band.width - padX * 2;
+
+        for (let k = 0; k < count; k++) {
+          const r = Math.floor(k / secCols);
+          const inRow = r === secRows - 1 ? count - r * secCols : secCols;
+          const c = k - r * secCols;
+          const wx = inRow === 1 ? band.center : band.x0 + padX + (c / Math.max(1, inRow - 1)) * bandSpan;
+          const wz = secRows === 1 ? SERVICE_Z + 0.12 : SERVICE_Z - 0.4 + r * 0.95;
+
+          const ringMat = new THREE.MeshBasicMaterial({ color: sectorHexVals[sec], transparent: true, opacity: 0.18 });
+          const ring = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.28, 20), ringMat);
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.set(wx, 0.235, wz);
+          g.add(ring);
+
+          box(g, 0.14, 0.22, 0.14, '#1a2a42', wx, 0.11, wz, { roughness: 0.7, castShadow: true });
+          const desk = box(g, 0.4, 0.1, 0.32, '#2c476e', wx, 0.27, wz, {
+            emissive: sectorHexVals[sec],
+            emissiveIntensity: 0.12
+          });
+          box(g, 0.22, 0.03, 0.05, sectorColors[sec], wx, 0.33, wz + 0.15, {
+            emissive: sectorHexVals[sec],
+            emissiveIntensity: 0.5
+          });
+
+          const machine = buildAccordionHose(g, wx, wz, sectorHoseMats[sec], sec);
+          allDeskMachines.push(machine);
+
+          workstationSlots[2].push({
+            deskMat: desk.material,
+            ringMat,
+            worldPos: new THREE.Vector3(s.x + wx, 0.32 * STATION_Y_SCALE, s.z + wz),
+            machine,
+            sector: sec,
+            occupant: null
+          });
+        }
+      }
+
+      for (let b = 1; b < 4; b++) {
+        const divMesh = box(g, 0.055, 0.38, 4.75, '#ffbd54', sectorBandsX[b], 0.19, 0.2, {
+          emissive: 0xb57919,
+          emissiveIntensity: 0.32,
+          transparent: true,
+          opacity: 0.85
+        });
+        sectorDividers.push(divMesh);
+      }
+
+      for (let k = 0; k < 4; k++) {
+        const band = sectorBand(k);
+        const el = addHtmlLabel(
+          new THREE.Vector3(s.x + band.center, 0.35, QUEUE_Z - 1.55),
+          `${sectorShortNames[k]} (${sectorWeights[k]})`,
+          'tag-sector'
+        );
+        el.style.color = sectorColors[k];
+        sectorTagEls.push(el);
+      }
+    } else {
+      const cols = nStaff === 8 ? 4 : nStaff === 7 ? 4 : 3;
+      const rows = Math.ceil(nStaff / cols);
+
+      for (let idx = 0; idx < nStaff; idx++) {
+        const r = Math.floor(idx / cols);
+        const inRow = r === rows - 1 ? nStaff - r * cols : cols;
+        const c = idx - r * cols;
+        const spanX = s.width - 0.85;
+        const wx = inRow === 1 ? 0 : -spanX / 2 + (c / (inRow - 1)) * spanX;
+        const wz = rows === 1 ? SERVICE_Z + 0.12 : SERVICE_Z - 0.45 + r * 0.98;
+
+        const ringMat = new THREE.MeshBasicMaterial({ color: s.hex, transparent: true, opacity: 0.16 });
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.28, 20), ringMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(wx, 0.235, wz);
+        g.add(ring);
+
+        box(g, 0.14, 0.22, 0.14, '#1a2a42', wx, 0.11, wz, { roughness: 0.7, castShadow: true });
+
+        const desk = box(g, 0.42, 0.1, 0.34, '#2c476e', wx, 0.27, wz, {
+          emissive: s.hex,
+          emissiveIntensity: 0.08
+        });
+
+        let machine;
+        if (i === 0) machine = buildBrassNozzle(g, wx, wz);
+        else if (i === 1) machine = buildCurlyTube(g, wx, wz, sillyHoseMat);
+        else machine = buildStampArm(g, wx, wz);
+        allDeskMachines.push(machine);
+
+        workstationSlots[i].push({
+          deskMat: desk.material,
+          ringMat,
+          worldPos: new THREE.Vector3(s.x + wx, 0.32 * STATION_Y_SCALE, s.z + wz),
+          machine,
+          occupant: null
+        });
+      }
+    }
+
+    const cardEl = addHtmlLabel(
+      new THREE.Vector3(s.x, 1.45, SERVICE_Z - 1.65),
+      `<div class="tag-station">
+        <div class="st-n"><span class="st-i" style="background:${s.color}"></span>${s.name}</div>
+        <div class="st-c" id="stCounts${i}">${s.staff} staff · 0 active · 0 waiting</div>
+      </div>`
+    );
+    stationLabelEls.push(cardEl);
+
+    addHtmlLabel(new THREE.Vector3(s.x, 0.24, QUEUE_Z + 1.56), 'QUEUE · WAITING', 'tag-bay');
+    addHtmlLabel(new THREE.Vector3(s.x, 0.34, SERVICE_Z - 1.05), 'SERVICE · ACTIVE', 'tag-bay');
+  }
+
+  createFlowTrack([
+    [arrivalPos.x, 0.06, arrivalPos.z],
+    [arrivalPos.x, 0.06, HALL_Z_FRONT + 0.5],
+    [arrivalPos.x, 0.06, HALL_Z_FRONT - 0.5],
+    [stationCorrals[0].entryWorld.x, 0.12, stationCorrals[0].entryWorld.z]
+  ], 0.052, 3, false);
+
+  for (let i = 0; i < 3; i++) {
+    const curSt = stations[i];
+    const nextSt = stations[i + 1];
+    const nextEntry = i + 1 === 2
+      ? new THREE.Vector3(nextSt.x, 0.12, QUEUE_Z + 1.52)
+      : stationCorrals[i + 1].entryWorld;
+    const midX = (curSt.x + nextSt.x) * 0.5;
+    createFlowTrack([
+      [curSt.x + curSt.width * 0.42, 0.22, SERVICE_Z],
+      [midX, 0.17, SERVICE_Z - 0.25],
+      [midX, 0.12, nextEntry.z],
+      [nextEntry.x, 0.12, nextEntry.z]
+    ], 0.048, 3, false);
+  }
+
+  createFlowTrack([
+    [stations[3].x + stations[3].width * 0.42, 0.22, SERVICE_Z],
+    [completionPos.x, 0.15, SERVICE_Z + 0.4],
+    [completionPos.x, 0.06, HALL_Z_FRONT - 0.6],
+    [completionPos.x, 0.06, HALL_Z_FRONT + 0.5],
+    [completionPos.x, 0.06, completionPos.z]
+  ], 0.052, 4, false);
+
+  // ============================================================================
+  // 4. WALKING MILK-CARTON CHARACTERS (RENEWAL=BROWN, EXPANSION=OFF-WHITE BLUE)
+  // ============================================================================
+  const typeColors = ['#3f86f0', '#9c663b', '#cbe0f8', '#4ad66d'];
+  const typeNames = ['New Sale', 'Renewal', 'Expansion', 'Pilot'];
+  const sectorNames = ['Energy', 'Government', 'Manufacturing', 'Retail and Other'];
+  const weights = [271, 117, 53, 103];
+  const totalWeight = weights.reduce((a, b) => a + b, 0);
+
+  let seed = 91;
+  function rand() {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  function pickType() {
+    let r = rand() * totalWeight;
+    for (let i = 0; i < weights.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return i;
+    }
+    return 0;
+  }
+  function pickSector() {
+    let r = rand() * sectorTotal;
+    for (let i = 0; i < sectorWeights.length; i++) {
+      r -= sectorWeights[i];
+      if (r <= 0) return i;
+    }
+    return 0;
+  }
+
+  function sampleExhibit4(st, typeIdx) {
+    const [lo, hi, mean, sd] = EXHIBIT_4_DIST[st][typeIdx];
+    const u1 = Math.max(1e-5, rand());
+    const u2 = Math.max(1e-5, rand());
+    const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    return Math.min(hi, Math.max(lo, mean + z * sd));
+  }
+
+  function buildAnnualRequestPlan() {
+    const plan = [];
+    for (let q = 0; q < 4; q++) {
+      const qReqs = [];
+      for (let sec = 0; sec < 4; sec++) {
+        const cnt = SECTOR_QUARTER_TOTALS[sec][q];
+        for (let k = 0; k < cnt; k++) {
+          const t = pickType();
+          qReqs.push({
+            type: t,
+            sector: sec,
+            quarter: q,
+            svcHours: [
+              sampleExhibit4(0, t),
+              sampleExhibit4(1, t),
+              sampleExhibit4(2, t),
+              sampleExhibit4(3, t)
+            ]
+          });
+        }
+      }
+      for (let i = qReqs.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [qReqs[i], qReqs[j]] = [qReqs[j], qReqs[i]];
+      }
+      plan.push(...qReqs);
+    }
+    // Calibrate sampled service hours so the exact annual mean per station matches Exhibit 4
+    for (let st = 0; st < 4; st++) {
+      const rawMean = plan.reduce((acc, r) => acc + r.svcHours[st], 0) / plan.length;
+      const scale = stations[st].mean / Math.max(0.1, rawMean);
+      for (const r of plan) r.svcHours[st] *= scale;
+    }
+    return plan;
+  }
+
+  const annualRequestPlan = buildAnnualRequestPlan();
+  let planCursor = 0;
+  function nextPlannedRequest() {
+    const req = annualRequestPlan[planCursor % annualRequestPlan.length];
+    planCursor += 1;
+    return req;
+  }
+
+  const cartonBodyMats = typeColors.map(c => new THREE.MeshStandardMaterial({
+    color: c,
+    emissive: c,
+    emissiveIntensity: 0.2,
+    roughness: 0.36,
+    metalness: 0.08
+  }));
+
+  const cartonRoofMats = typeColors.map(c => {
+    const roofCol = new THREE.Color(c).lerp(new THREE.Color('#ffffff'), 0.2);
+    return new THREE.MeshStandardMaterial({
+      color: roofCol,
+      emissive: c,
+      emissiveIntensity: 0.14,
+      roughness: 0.38
+    });
+  });
+
+  const labelBandMat = mat('#f8fafc', 0.45, 0.02);
+  const legLimbMat = mat('#1e293b', 0.5, 0.18);
+  const footShoeMat = mat('#f1f5f9', 0.4, 0.05);
+  const eyeDotMat = new THREE.MeshBasicMaterial({ color: '#0b1322' });
+
+  const CW = 0.23;
+  const CD = 0.21;
+  const CH = 0.24;
+  const RH = 0.12;
+
+  const bodyGeo = new THREE.BoxGeometry(CW, CH, CD);
+  const bandGeo = new THREE.BoxGeometry(CW + 0.008, 0.072, CD + 0.008);
+
+  const gableShape = new THREE.Shape();
+  gableShape.moveTo(-CD / 2, 0);
+  gableShape.lineTo(CD / 2, 0);
+  gableShape.lineTo(0, RH);
+  gableShape.closePath();
+
+  const roofGeo = new THREE.ExtrudeGeometry(gableShape, { depth: CW, bevelEnabled: false });
+  roofGeo.rotateY(Math.PI / 2);
+  roofGeo.translate(-CW / 2, 0, 0);
+  roofGeo.computeVertexNormals();
+
+  const ridgeFinGeo = new THREE.BoxGeometry(CW + 0.006, 0.034, 0.02);
+  const legGeo = new THREE.BoxGeometry(0.042, 0.11, 0.042);
+  const shoeGeo = new THREE.BoxGeometry(0.05, 0.03, 0.08);
+  const eyeGeo = new THREE.SphereGeometry(0.016, 8, 8);
+
+  const antennaStemGeo = new THREE.CylinderGeometry(0.009, 0.011, 0.095, 8);
+  const antennaStemMat = new THREE.MeshStandardMaterial({
+    color: '#ffb3ad',
+    emissive: '#c62828',
+    emissiveIntensity: 0.3,
+    roughness: 0.35,
+    metalness: 0.4
+  });
+  const sectorBadgeMats = sectorColors.map(c => new THREE.MeshStandardMaterial({
+    color: c,
+    emissive: c,
+    emissiveIntensity: 0.85,
+    roughness: 0.2,
+    metalness: 0.1
+  }));
+  const sectorBadgeGeos = [
+    new THREE.SphereGeometry(0.052, 18, 18),
+    new THREE.ConeGeometry(0.062, 0.05, 3),
+    new THREE.BoxGeometry(0.088, 0.03, 0.088),
+    null
+  ];
+  function buildEqualsBadgeGroup() {
+    const grp = new THREE.Group();
+    const barGeo = new THREE.BoxGeometry(0.1, 0.022, 0.03);
+    const barTop = new THREE.Mesh(barGeo, sectorBadgeMats[3]);
+    barTop.position.y = 0.024;
+    const barBottom = new THREE.Mesh(barGeo, sectorBadgeMats[3]);
+    barBottom.position.y = -0.024;
+    grp.add(barTop, barBottom);
+    return grp;
+  }
+
+  const maxTokens = 160;
+  const characters = [];
+
+  function buildCartonUnit(id, typeIdx, sectorIdx) {
+    const root = new THREE.Group();
+    const bodyGroup = new THREE.Group();
+    root.add(bodyGroup);
+
+    const hipY = 0.11;
+    const bodyMesh = new THREE.Mesh(bodyGeo, cartonBodyMats[typeIdx]);
+    bodyMesh.position.y = hipY + CH / 2;
+    bodyMesh.castShadow = true;
+    bodyGroup.add(bodyMesh);
+
+    const bandMesh = new THREE.Mesh(bandGeo, labelBandMat);
+    bandMesh.position.y = hipY + CH * 0.52;
+    bodyGroup.add(bandMesh);
+
+    const roofMesh = new THREE.Mesh(roofGeo, cartonRoofMats[typeIdx]);
+    roofMesh.position.y = hipY + CH;
+    roofMesh.castShadow = true;
+    bodyGroup.add(roofMesh);
+
+    const finMesh = new THREE.Mesh(ridgeFinGeo, cartonRoofMats[typeIdx]);
+    finMesh.position.y = hipY + CH + RH + 0.014;
+    finMesh.castShadow = true;
+    bodyGroup.add(finMesh);
+
+    const leftEye = new THREE.Mesh(eyeGeo, eyeDotMat);
+    leftEye.position.set(-0.045, hipY + CH * 0.68, CD / 2 + 0.004);
+    const rightEye = new THREE.Mesh(eyeGeo, eyeDotMat);
+    rightEye.position.set(0.045, hipY + CH * 0.68, CD / 2 + 0.004);
+    bodyGroup.add(leftEye, rightEye);
+
+    const crestGroup = new THREE.Group();
+    const crestBaseY = hipY + CH + RH + 0.03;
+    crestGroup.position.set(0, crestBaseY, 0);
+
+    const stem = new THREE.Mesh(antennaStemGeo, antennaStemMat);
+    stem.position.y = 0.045;
+    stem.castShadow = true;
+    crestGroup.add(stem);
+
+    const badgeMeshes = [0, 1, 2].map(k => {
+      const m = new THREE.Mesh(sectorBadgeGeos[k], sectorBadgeMats[k]);
+      if (k === 1) m.rotation.y = Math.PI / 6;
+      m.position.y = 0.135;
+      m.castShadow = true;
+      m.visible = false;
+      crestGroup.add(m);
+      return m;
+    });
+    const equalsBadge = buildEqualsBadgeGroup();
+    equalsBadge.position.y = 0.135;
+    equalsBadge.visible = false;
+    crestGroup.add(equalsBadge);
+    badgeMeshes.push(equalsBadge);
+
+    bodyGroup.add(crestGroup);
+    const diamondCrest = { group: crestGroup, diamond: null, baseY: crestBaseY, badges: badgeMeshes, sector: -1 };
+    function setCrestSector(sec) {
+      if (diamondCrest.sector === sec) return;
+      diamondCrest.sector = sec;
+      for (let k = 0; k < 4; k++) diamondCrest.badges[k].visible = k === sec;
+      diamondCrest.diamond = diamondCrest.badges[sec];
+    }
+    setCrestSector(sectorIdx);
+
+    function setCartonType(t) {
+      bodyMesh.material = cartonBodyMats[t];
+      roofMesh.material = cartonRoofMats[t];
+      finMesh.material = cartonRoofMats[t];
+    }
+
+    function makeLeg(xOff) {
+      const hip = new THREE.Group();
+      hip.position.set(xOff, hipY, 0);
+      const leg = new THREE.Mesh(legGeo, legLimbMat);
+      leg.position.y = -0.05;
+      leg.castShadow = true;
+      hip.add(leg);
+      const shoe = new THREE.Mesh(shoeGeo, footShoeMat);
+      shoe.position.set(0, -0.095, 0.016);
+      shoe.castShadow = true;
+      hip.add(shoe);
+      root.add(hip);
+      return hip;
+    }
+
+    const leftLeg = makeLeg(-0.055);
+    const rightLeg = makeLeg(0.055);
+
+    const offScreenSpawn = new THREE.Vector3(
+      arrivalPos.x + (rand() - 0.5) * 0.4,
+      0.06,
+      SPAWN_Z + rand() * 2.5
+    );
+    root.position.copy(offScreenSpawn);
+    root.scale.setScalar(CHARACTER_SCALE);
+    scene.add(root);
+
+    return {
+      id,
+      type: typeIdx,
+      sector: sectorIdx,
+      svcHours: [20, 18, 32, 7],
+      walkSpeed: 2.35 + (id % 5) * 0.12,
+      root,
+      bodyGroup,
+      leftLeg,
+      rightLeg,
+      diamondCrest,
+      setCrestSector,
+      setCartonType,
+      pos: offScreenSpawn.clone(),
+      targetPos: offScreenSpawn.clone(),
+      state: 'idlePool',
+      stationIdx: 0,
+      waypoints: [],
+      wpIndex: 0,
+      deskSlot: null,
+      serviceRemaining: 0,
+      serviceTotal: 1,
+      waitAccumHours: 0,
+      totalJourneyHours: 0,
+      heading: Math.PI
+    };
+  }
+
+  for (let id = 0; id < maxTokens; id++) {
+    const ch = buildCartonUnit(id, pickType(), pickSector());
+    ch.root.visible = false;
+    characters.push(ch);
+  }
+
+  // ============================================================================
+  // 5. DETERMINISTIC FIFO QUEUEING & DESK-OCCUPANCY ENGINE (WITH OPTS A, B, C)
+  // ============================================================================
+  const SIM_HOURS_PER_VISUAL_SEC = 12.0;
+  const YEAR_HOURS = 1760;
+  const QTR_HOURS = 440;
+
+  let optA = false;
+  let optB = false;
+  let optC = false;
+  let pooledMode = false;
+  let playSpeedMult = 1;
+  let selectedStation = null;
+  let simHours = 0;
+  let totalElapsedSimHours = 0;
+  let nextArrivalSimHour = 0.2;
+  let yearFinished = false;
+  let completedCount = 0;
+  let lastFrameMs = performance.now();
+
+  const liveStationServiceHrs = [0, 0, 0, 0];
+  const liveStationWaitHrs = [0, 0, 0, 0];
+  const liveStationServedCount = [0, 0, 0, 0];
+  const liveSectorServiceHrs = [0, 0, 0, 0];
+  let liveCompletedTATHrs = 0;
+  let liveCompletedWaitHrs = 0;
+
+  const stationQueues = [[], [], [], []];
+  const proposalSectorQueues = [[], [], [], []];
+
+  let fourthPricingSlot = null;
+  (() => {
+    const s = stations[3];
+    const g = s.group;
+    const wx = 1.28;
+    const wz = SERVICE_Z + 0.58;
+    const extraGrp = new THREE.Group();
+    extraGrp.visible = false;
+    g.add(extraGrp);
+
+    const ringMat = new THREE.MeshBasicMaterial({ color: s.hex, transparent: true, opacity: 0.16 });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.28, 20), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(wx, 0.235, wz);
+    extraGrp.add(ring);
+
+    box(extraGrp, 0.14, 0.22, 0.14, '#1a2a42', wx, 0.11, wz, { roughness: 0.7, castShadow: true });
+    const desk = box(extraGrp, 0.42, 0.1, 0.34, '#365887', wx, 0.27, wz, {
+      emissive: s.hex,
+      emissiveIntensity: 0.16
+    });
+    const machine = buildStampArm(extraGrp, wx, wz);
+    allDeskMachines.push(machine);
+
+    fourthPricingSlot = {
+      group: extraGrp,
+      deskMat: desk.material,
+      ringMat,
+      worldPos: new THREE.Vector3(s.x + wx, 0.32 * STATION_Y_SCALE, s.z + wz),
+      machine,
+      occupant: null
+    };
+  })();
+
+  for (let sec = 0; sec < 4; sec++) {
+    const startIdx = sectorDeskStart[sec];
+    if (workstationSlots[2][startIdx]) {
+      workstationSlots[2][startIdx].isSpecialist = true;
+    }
+  }
+
+  function getQueueArray(st, sector) {
+    if (st === 2 && !pooledMode) return proposalSectorQueues[sector];
+    return stationQueues[st];
+  }
+
+  function getCorralSlotPos(st, sector, slotIdx) {
+    if (st === 2 && !pooledMode) {
+      const slots = proposalDedicatedCorral.sectorSlots[sector];
+      if (slotIdx < slots.length) return slots[slotIdx].clone();
+      const overflow = slotIdx - slots.length + 1;
+      const last = slots[slots.length - 1];
+      return new THREE.Vector3(last.x, last.y, last.z + overflow * 0.34);
+    }
+    const corral = st === 2 ? proposalPooledCorral : stationCorrals[st];
+    const slots = corral.slots;
+    if (slotIdx < slots.length) return slots[slotIdx].clone();
+    const overflow = slotIdx - slots.length + 1;
+    const last = slots[slots.length - 1];
+    return new THREE.Vector3(last.x + (overflow % 3 - 1) * 0.25, last.y, last.z + Math.ceil(overflow / 3) * 0.32);
+  }
+
+  function getCorralExitPos(st, sector) {
+    if (st === 2 && !pooledMode) return proposalDedicatedCorral.sectorExits[sector].clone();
+    const corral = st === 2 ? proposalPooledCorral : stationCorrals[st];
+    return corral.exitWorld.clone();
+  }
+
+  function getCorralEntryPos(st, sector) {
+    if (st === 2 && !pooledMode) return proposalDedicatedCorral.sectorEntries[sector].clone();
+    const corral = st === 2 ? proposalPooledCorral : stationCorrals[st];
+    return corral.entryWorld.clone();
+  }
+
+  function findFreeDesk(st, sector) {
+    const slots = workstationSlots[st];
+    if (st === 2 && optC) {
+      const specSlot = slots[sectorDeskStart[sector]];
+      if (specSlot && !specSlot.occupant) return specSlot;
+      for (let k = 0; k < slots.length; k++) {
+        if (!slots[k].isSpecialist && !slots[k].occupant) return slots[k];
+      }
+      return null;
+    }
+    if (st === 2 && !pooledMode) {
+      const start = sectorDeskStart[sector];
+      const count = sectorWeights[sector];
+      for (let k = 0; k < count; k++) {
+        const slot = slots[start + k];
+        if (!slot.occupant) return slot;
+      }
+      return null;
+    }
+    for (let k = 0; k < slots.length; k++) {
+      if (!slots[k].occupant) return slots[k];
+    }
+    return null;
+  }
+
+  function buildTravelToStationWaypoints(fromSt, toSt, sector) {
+    const entry = getCorralEntryPos(toSt, sector);
+    if (fromSt < 0) {
+      return [
+        new THREE.Vector3(arrivalPos.x, 0.06, arrivalPos.z),
+        new THREE.Vector3(arrivalPos.x, 0.08, HALL_Z_FRONT - 0.3),
+        entry
+      ];
+    }
+    const curSt = stations[fromSt];
+    const aisleX = (curSt.x + stations[toSt].x) * 0.5;
+    // Slight lane spread prevents simultaneous completions from arriving in identical single-file platoons
+    const laneJitter = (rand() - 0.5) * 0.35;
+    return [
+      new THREE.Vector3(curSt.x + curSt.width * 0.42, 0.22, SERVICE_Z),
+      new THREE.Vector3(aisleX + laneJitter, 0.16, SERVICE_Z + 0.5),
+      new THREE.Vector3(aisleX + laneJitter, 0.12, entry.z + 0.35),
+      entry
+    ];
+  }
+
+  function buildQueueToDeskWaypoints(st, sector, deskSlot) {
+    const exit = getCorralExitPos(st, sector);
+    return [
+      exit,
+      new THREE.Vector3(exit.x, 0.18, 0.25),
+      new THREE.Vector3(deskSlot.worldPos.x, 0.24, deskSlot.worldPos.z + 0.52),
+      deskSlot.worldPos.clone()
+    ];
+  }
+
+  function buildExitBuildingWaypoints() {
+    const curSt = stations[3];
+    return [
+      new THREE.Vector3(curSt.x + curSt.width * 0.42, 0.22, SERVICE_Z),
+      new THREE.Vector3(completionPos.x, 0.15, SERVICE_Z + 0.6),
+      new THREE.Vector3(completionPos.x, 0.08, HALL_Z_FRONT - 0.3),
+      new THREE.Vector3(completionPos.x, 0.06, completionPos.z),
+      new THREE.Vector3(completionPos.x, 0.06, SPAWN_Z + 1.5)
+    ];
+  }
+
+  function stepTowards(ch, target, dt, speedMult = 1.0) {
+    const dx = target.x - ch.pos.x;
+    const dy = target.y - ch.pos.y;
+    const dz = target.z - ch.pos.z;
+    const dist = Math.hypot(dx, dy, dz);
+    const maxStep = ch.walkSpeed * speedMult * dt;
+    if (dist <= maxStep || dist < 1e-4) {
+      ch.pos.copy(target);
+      return true;
+    }
+    const inv = maxStep / dist;
+    ch.pos.x += dx * inv;
+    ch.pos.y += dy * inv;
+    ch.pos.z += dz * inv;
+    if (Math.hypot(dx, dz) > 1e-4) {
+      const desired = Math.atan2(dx, dz);
+      let diff = desired - ch.heading;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      ch.heading += diff * Math.min(1, dt * 14);
+    }
+    return false;
+  }
+
+  function applyWalkPose(ch, isMoving, dt, speedScale = 1.0) {
+    ch.root.position.copy(ch.pos);
+    ch.root.rotation.y = ch.heading;
+    if (isMoving) {
+      const cycle = Math.sin(performance.now() * 0.013 * speedScale + ch.id * 1.3);
+      ch.leftLeg.rotation.x = cycle * 0.58;
+      ch.rightLeg.rotation.x = -cycle * 0.58;
+      ch.bodyGroup.position.y = Math.abs(Math.cos(performance.now() * 0.013 * speedScale + ch.id * 1.3)) * 0.022;
+    } else {
+      const ease = 1 - Math.exp(-16 * dt);
+      ch.leftLeg.rotation.x += (0 - ch.leftLeg.rotation.x) * ease;
+      ch.rightLeg.rotation.x += (0 - ch.rightLeg.rotation.x) * ease;
+      ch.bodyGroup.position.y += (0 - ch.bodyGroup.position.y) * ease;
+    }
+  }
+
+  function respawnAtSouth(ch) {
+    const req = nextPlannedRequest();
+    ch.type = req.type;
+    ch.sector = req.sector;
+    ch.svcHours = req.svcHours;
+    ch.setCartonType(ch.type);
+    ch.setCrestSector(ch.sector);
+    ch.stationIdx = 0;
+    ch.deskSlot = null;
+    ch.waitAccumHours = 0;
+    ch.totalJourneyHours = 0;
+    ch.pos.set(arrivalPos.x + (rand() - 0.5) * 0.4, 0.06, SPAWN_Z + rand() * 2.0);
+    ch.heading = Math.PI;
+    ch.waypoints = buildTravelToStationWaypoints(-1, 0, ch.sector);
+    ch.wpIndex = 0;
+    ch.state = 'walkingToQueue';
+    ch.root.visible = true;
+  }
+
+  function seedInitialSteadyState() {
+    for (let st = 0; st < 4; st++) {
+      stationQueues[st].length = 0;
+      liveStationServiceHrs[st] = 0;
+      liveStationWaitHrs[st] = 0;
+      liveStationServedCount[st] = 0;
+      for (const slot of workstationSlots[st]) {
+        slot.occupant = null;
+        slot.ringMat.opacity = 0.14;
+      }
+    }
+    for (let sec = 0; sec < 4; sec++) {
+      proposalSectorQueues[sec].length = 0;
+      liveSectorServiceHrs[sec] = 0;
+    }
+    for (const ch of characters) {
+      ch.state = 'idlePool';
+      ch.deskSlot = null;
+      ch.root.visible = false;
+      ch.atFront = false;
+    }
+
+    simHours = 0;
+    totalElapsedSimHours = 0;
+    nextArrivalSimHour = 0.35;
+    yearFinished = false;
+    completedCount = 0;
+    liveCompletedTATHrs = 0;
+    liveCompletedWaitHrs = 0;
+    planCursor = 0;
+
+    const initialActiveTargets = [6, 6, 6, 3];
+    let charIdx = 0;
+    for (let st = 0; st < 4; st++) {
+      const targetActive = initialActiveTargets[st];
+      for (let k = 0; k < targetActive; k++) {
+        const ch = characters[charIdx++];
+        if (!ch) break;
+        const req = nextPlannedRequest();
+        const sector = (st === 2 && !pooledMode) ? (k % 4) : req.sector;
+        const desk = findFreeDesk(st, sector) || findFreeDesk(st, 0);
+        if (!desk) continue;
+
+        ch.type = req.type;
+        ch.sector = desk.sector !== undefined ? desk.sector : sector;
+        ch.svcHours = req.svcHours;
+        ch.setCartonType(ch.type);
+        ch.setCrestSector(ch.sector);
+        ch.stationIdx = st;
+        ch.deskSlot = desk;
+        desk.occupant = ch;
+        ch.pos.copy(desk.worldPos);
+        ch.heading = 0;
+        ch.state = 'servicing';
+        const fullHrs = ch.svcHours[st];
+        ch.serviceTotal = fullHrs / SIM_HOURS_PER_VISUAL_SEC;
+        ch.serviceRemaining = ch.serviceTotal * (0.25 + ((k + 1) / (targetActive + 1)) * 0.65);
+        ch.waitAccumHours = 0;
+        ch.totalJourneyHours = 0;
+        ch.root.position.copy(ch.pos);
+        ch.root.rotation.y = 0;
+        ch.root.visible = true;
+      }
+    }
+  }
+  seedInitialSteadyState();
+
+  function switchProposalQueueMode(newPooled) {
+    if (pooledMode === newPooled) return;
+    pooledMode = newPooled;
+
+    if (proposalPooledCorral && proposalDedicatedCorral) {
+      proposalPooledCorral.group.visible = pooledMode;
+      proposalDedicatedCorral.group.visible = !pooledMode;
+      stationCorrals[2] = pooledMode ? proposalPooledCorral : proposalDedicatedCorral;
+    }
+
+    if (pooledMode) {
+      const merged = [];
+      let idx = 0;
+      let added = true;
+      while (added) {
+        added = false;
+        for (let sec = 0; sec < 4; sec++) {
+          if (idx < proposalSectorQueues[sec].length) {
+            merged.push(proposalSectorQueues[sec][idx]);
+            added = true;
+          }
+        }
+        idx++;
+      }
+      for (let sec = 0; sec < 4; sec++) proposalSectorQueues[sec].length = 0;
+      stationQueues[2].push(...merged);
+    } else {
+      const existing = stationQueues[2].splice(0);
+      for (const ch of existing) {
+        proposalSectorQueues[ch.sector].push(ch);
+      }
+    }
+  }
+
+  const activeCounts = [0, 0, 0, 0];
+  const waitingCounts = [0, 0, 0, 0];
+
+  function updateSimulation(dt) {
+    const dtSimHrs = dt * SIM_HOURS_PER_VISUAL_SEC;
+    activeCounts[0] = activeCounts[1] = activeCounts[2] = activeCounts[3] = 0;
+    waitingCounts[0] = waitingCounts[1] = waitingCounts[2] = waitingCounts[3] = 0;
+
+    for (const m of allDeskMachines) m._claimedThisFrame = false;
+    for (let st = 0; st < 4; st++) {
+      for (const slot of workstationSlots[st]) {
+        if (!slot.occupant) {
+          slot.ringMat.opacity = 0.14;
+        }
+      }
+    }
+
+    for (let st = 0; st < 4; st++) {
+      if (st === 2 && !pooledMode) {
+        for (let sec = 0; sec < 4; sec++) {
+          const q = proposalSectorQueues[sec];
+          while (q.length > 0) {
+            const desk = findFreeDesk(2, sec);
+            if (!desk) break;
+            const head = q.shift();
+            head.atFront = false;
+            desk.occupant = head;
+            head.deskSlot = desk;
+            head.waypoints = buildQueueToDeskWaypoints(2, sec, desk);
+            head.wpIndex = 0;
+            let caseHours = head.svcHours[2];
+            if (optC && desk.isSpecialist) caseHours *= 0.75;
+            head.serviceTotal = caseHours / SIM_HOURS_PER_VISUAL_SEC;
+            head.serviceRemaining = head.serviceTotal;
+            head.state = 'walkingToDesk';
+            liveStationServedCount[2] += 1;
+          }
+        }
+      } else {
+        const q = stationQueues[st];
+        while (q.length > 0) {
+          const desk = findFreeDesk(st, q[0].sector);
+          if (!desk) break;
+          const head = q.shift();
+          head.atFront = false;
+          desk.occupant = head;
+          head.deskSlot = desk;
+          head.waypoints = buildQueueToDeskWaypoints(st, head.sector, desk);
+          head.wpIndex = 0;
+          let caseHours = head.svcHours[st];
+          if (st === 2 && optC && desk.isSpecialist) caseHours *= 0.75;
+          head.serviceTotal = caseHours / SIM_HOURS_PER_VISUAL_SEC;
+          head.serviceRemaining = head.serviceTotal;
+          head.state = 'walkingToDesk';
+          liveStationServedCount[st] += 1;
+        }
+      }
+    }
+
+    for (const ch of characters) {
+      if (ch.state === 'idlePool') {
+        ch.root.visible = false;
+        continue;
+      }
+
+      if (ch.state === 'walkingToQueue') {
+        // Corridor walk is visual transit only (~0.5h handoff, not 75h of journey delay)
+        ch.totalJourneyHours += dtSimHrs * 0.04;
+        const wp = ch.waypoints[ch.wpIndex];
+        // Stagger inter-station walk speed slightly so 13 Proposal Support reps don't drop synchronized waves onto Pricing
+        const transitMult = ch.stationIdx === 3 ? (2.6 + (ch.id % 7) * 0.38) : 3.2;
+        const arrived = stepTowards(ch, wp, dt, transitMult);
+        applyWalkPose(ch, true, dt, 2.2);
+        if (arrived) {
+          ch.wpIndex++;
+          if (ch.wpIndex >= ch.waypoints.length) {
+            const qArr = getQueueArray(ch.stationIdx, ch.sector);
+            const openDesk = qArr.length === 0 ? findFreeDesk(ch.stationIdx, ch.sector) : null;
+            if (openDesk) {
+              openDesk.occupant = ch;
+              ch.deskSlot = openDesk;
+              ch.waypoints = buildQueueToDeskWaypoints(ch.stationIdx, ch.sector, openDesk);
+              ch.wpIndex = 0;
+              let caseHours = ch.svcHours[ch.stationIdx];
+              if (ch.stationIdx === 2 && optC && openDesk.isSpecialist) caseHours *= 0.75;
+              ch.serviceTotal = caseHours / SIM_HOURS_PER_VISUAL_SEC;
+              ch.serviceRemaining = ch.serviceTotal;
+              ch.state = 'walkingToDesk';
+              liveStationServedCount[ch.stationIdx] += 1;
+            } else {
+              qArr.push(ch);
+              ch.atFront = false;
+              ch.state = 'inQueue';
+            }
+          }
+        }
+      } else if (ch.state === 'inQueue') {
+        ch.totalJourneyHours += dtSimHrs;
+        waitingCounts[ch.stationIdx]++;
+        liveStationWaitHrs[ch.stationIdx] += dtSimHrs;
+        ch.waitAccumHours += dtSimHrs;
+        const q = getQueueArray(ch.stationIdx, ch.sector);
+        const rank = q.indexOf(ch);
+        const slotPos = getCorralSlotPos(ch.stationIdx, ch.sector, Math.max(0, rank));
+        const moved = !stepTowards(ch, slotPos, dt, 1.35);
+        applyWalkPose(ch, moved, dt, 1.25);
+        if (!moved && rank === 0) {
+          ch.atFront = true;
+        }
+      } else if (ch.state === 'walkingToDesk') {
+        // Walk-to-desk is folded into the request's Exhibit 4 process time (walk + desk = exact case duration)
+        const activeDt = Math.min(dt, Math.max(0, ch.serviceRemaining));
+        const activeSimHrs = activeDt * SIM_HOURS_PER_VISUAL_SEC;
+        ch.totalJourneyHours += activeSimHrs;
+        activeCounts[ch.stationIdx]++;
+        liveStationServiceHrs[ch.stationIdx] += activeSimHrs;
+        if (ch.stationIdx === 2) liveSectorServiceHrs[ch.sector] += activeSimHrs;
+        ch.serviceRemaining = Math.max(0, ch.serviceRemaining - dt);
+
+        const wp = ch.waypoints[ch.wpIndex];
+        const arrived = stepTowards(ch, wp, dt, 3.2);
+        applyWalkPose(ch, true, dt, 2.4);
+        if (arrived) {
+          ch.wpIndex++;
+          if (ch.wpIndex >= ch.waypoints.length) {
+            ch.state = 'servicing';
+          }
+        }
+      } else if (ch.state === 'servicing') {
+        ch.totalJourneyHours += dtSimHrs;
+        activeCounts[ch.stationIdx]++;
+        liveStationServiceHrs[ch.stationIdx] += dtSimHrs;
+        if (ch.stationIdx === 2) liveSectorServiceHrs[ch.sector] += dtSimHrs;
+
+        ch.pos.copy(ch.deskSlot.worldPos);
+        ch.heading = 0;
+        applyWalkPose(ch, false, dt);
+
+        ch.deskSlot.ringMat.opacity = 0.28 + Math.sin(performance.now() * 0.006 + ch.id) * 0.1;
+        if (ch.deskSlot.machine) {
+          ch.deskSlot.machine._claimedThisFrame = true;
+          const elapsed = ch.serviceTotal - ch.serviceRemaining;
+          ch.deskSlot.machine.targetLevel = Math.sin(elapsed * 5.2 + ch.id) > 0.15 ? 1 : 0;
+        }
+
+        ch.serviceRemaining -= dt;
+        if (ch.serviceRemaining <= 0) {
+          ch.deskSlot.occupant = null;
+          ch.deskSlot = null;
+          if (ch.stationIdx < 3) {
+            const prevSt = ch.stationIdx;
+            ch.stationIdx += 1;
+            ch.waypoints = buildTravelToStationWaypoints(prevSt, ch.stationIdx, ch.sector);
+            ch.wpIndex = 0;
+            ch.state = 'walkingToQueue';
+          } else {
+            ch.waypoints = buildExitBuildingWaypoints();
+            ch.wpIndex = 0;
+            ch.state = 'exiting';
+          }
+        }
+      } else if (ch.state === 'exiting') {
+        const wp = ch.waypoints[ch.wpIndex];
+        const arrived = stepTowards(ch, wp, dt, 2.8);
+        applyWalkPose(ch, true, dt, 2.2);
+        if (arrived) {
+          ch.wpIndex++;
+          if (ch.wpIndex >= ch.waypoints.length) {
+            completedCount += 1;
+            liveCompletedTATHrs += ch.totalJourneyHours;
+            liveCompletedWaitHrs += ch.waitAccumHours;
+            ch.state = 'idlePool';
+            ch.root.visible = false;
+          }
+        }
+      }
+
+      if (ch.diamondCrest && ch.diamondCrest.diamond) {
+        ch.diamondCrest.diamond.rotation.y += dt * 2.6;
+        ch.diamondCrest.group.position.y =
+          ch.diamondCrest.baseY + Math.sin(performance.now() * 0.0045 + ch.id * 0.7) * 0.018;
+      }
+    }
+
+    const dividerTargetY = pooledMode ? -0.4 : 0.19;
+    const dividerTargetOpacity = pooledMode ? 0.08 : 0.85;
+    for (const d of sectorDividers) {
+      d.position.y += (dividerTargetY - d.position.y) * (1 - Math.exp(-6 * dt));
+      d.material.opacity += (dividerTargetOpacity - d.material.opacity) * (1 - Math.exp(-6 * dt));
+    }
+    for (const el of sectorTagEls) {
+      el.style.opacity = pooledMode ? '0' : '1';
+    }
+
+    for (const m of allDeskMachines) {
+      if (!m._claimedThisFrame) m.targetLevel = 0;
+    }
+    animateStationMachines(dt);
+
+    for (const fm of flowMarkers) {
+      fm.t += dt * 0.12;
+      if (fm.t > 1) fm.t -= 1;
+      const p = fm.curve.getPointAt(fm.t);
+      fm.mesh.position.set(p.x, p.y + 0.05, p.z);
+    }
+  }
+
+  // ============================================================================
+  // 6. SEASONAL DISCRETE-EVENT & QUEUEING MODEL — ALIGNED WITH 3D FLOOR
+  // ============================================================================
+  const ANNUAL_REQUESTS = 544;
+  const lambdaAnnual = ANNUAL_REQUESTS / YEAR_HOURS;
+
+  function simulateSeasonalDES(useOptA, useOptB, useOptC, runs = 18) {
+    const isPooledPS = useOptA || useOptC;
+    const staffCounts = [8, 7, 13, useOptB ? 4 : 3];
+    let sumWaitByStation = [0, 0, 0, 0];
+    let sumServiceByReq = 0;
+
+    let localSeed = 4219;
+    function lRand() {
+      localSeed = (localSeed * 1664525 + 1013904223) >>> 0;
+      return localSeed / 4294967296;
+    }
+
+    for (let r = 0; r < runs; r++) {
+      // Build 544 requests across Q1-Q4 matching Exhibit 5 sector counts
+      const reqs = [];
+      for (let q = 0; q < 4; q++) {
+        const qList = [];
+        for (let sec = 0; sec < 4; sec++) {
+          const cnt = SECTOR_QUARTER_TOTALS[sec][q];
+          for (let k = 0; k < cnt; k++) {
+            let rv = lRand() * totalWeight;
+            let t = 0;
+            for (let ti = 0; ti < weights.length; ti++) {
+              rv -= weights[ti];
+              if (rv <= 0) { t = ti; break; }
+            }
+            const svcHrs = [0, 1, 2, 3].map(st => {
+              const [lo, hi, mean, sd] = EXHIBIT_4_DIST[st][t];
+              const u1 = Math.max(1e-5, lRand());
+              const u2 = Math.max(1e-5, lRand());
+              const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+              return Math.min(hi, Math.max(lo, mean + z * sd));
+            });
+            qList.push({ sector: sec, type: t, svcHrs, arrival: 0, ready: 0 });
+          }
+        }
+        // Shuffle within quarter and assign exponential arrivals across 440h
+        for (let i = qList.length - 1; i > 0; i--) {
+          const j = Math.floor(lRand() * (i + 1));
+          [qList[i], qList[j]] = [qList[j], qList[i]];
+        }
+        let tCursor = q * QTR_HOURS;
+        const meanGap = QTR_HOURS / qList.length;
+        for (const item of qList) {
+          tCursor += meanGap * (-Math.log(Math.max(1e-5, 1 - lRand())));
+          item.arrival = Math.min((q + 1) * QTR_HOURS - 0.1, tCursor);
+          item.ready = item.arrival;
+        }
+        reqs.push(...qList);
+      }
+
+      // Calibrate station means to Exhibit 4
+      for (let st = 0; st < 4; st++) {
+        const m = reqs.reduce((acc, x) => acc + x.svcHrs[st], 0) / reqs.length;
+        const sc = stations[st].mean / Math.max(0.1, m);
+        for (const x of reqs) x.svcHrs[st] *= sc;
+      }
+
+      // Warm-start initial server availability to match 6, 6, 6, 3 initial active desks
+      const servers = [
+        Array.from({ length: staffCounts[0] }, (_, i) => i < 6 ? 8 + i * 2 : 0),
+        Array.from({ length: staffCounts[1] }, (_, i) => i < 6 ? 7 + i * 2 : 0),
+        Array.from({ length: staffCounts[2] }, (_, i) => i < 6 ? 12 + i * 3 : 0),
+        Array.from({ length: staffCounts[3] }, (_, i) => i < 3 ? 3 + i * 1.5 : 0)
+      ];
+
+      for (let st = 0; st < 4; st++) {
+        reqs.sort((a, b) => a.ready - b.ready);
+        const srv = servers[st];
+        for (const req of reqs) {
+          let chosenIdx = 0;
+          let dur = req.svcHrs[st];
+
+          if (st === 2 && useOptC) {
+            // 1 dedicated fast specialist (indices 0..3) + 9 pooled generalists (indices 4..12)
+            const specIdx = req.sector;
+            let bestGenIdx = 4;
+            for (let k = 5; k < 13; k++) {
+              if (srv[k] < srv[bestGenIdx]) bestGenIdx = k;
+            }
+            if (srv[specIdx] <= req.ready || srv[specIdx] <= srv[bestGenIdx]) {
+              chosenIdx = specIdx;
+              dur *= 0.75;
+            } else {
+              chosenIdx = bestGenIdx;
+            }
+          } else if (st === 2 && !isPooledPS) {
+            const start = sectorDeskStart[req.sector];
+            const end = start + sectorWeights[req.sector];
+            chosenIdx = start;
+            for (let k = start + 1; k < end; k++) {
+              if (srv[k] < srv[chosenIdx]) chosenIdx = k;
+            }
+          } else {
+            for (let k = 1; k < srv.length; k++) {
+              if (srv[k] < srv[chosenIdx]) chosenIdx = k;
+            }
+          }
+
+          const startT = Math.max(req.ready, srv[chosenIdx]);
+          const waitT = startT - req.ready;
+          sumWaitByStation[st] += waitT;
+          sumServiceByReq += dur;
+          srv[chosenIdx] = startT + dur;
+          req.ready = startT + dur;
+        }
+      }
+    }
+
+    const totalReqs = ANNUAL_REQUESTS * runs;
+    const wqBySt = sumWaitByStation.map(w => w / totalReqs);
+    const totalWq = wqBySt.reduce((a, b) => a + b, 0);
+    const totalService = sumServiceByReq / totalReqs;
+    return {
+      wqEng: wqBySt[0],
+      wqAna: wqBySt[1],
+      wqPs: wqBySt[2],
+      wqPrc: wqBySt[3],
+      totalWq,
+      totalService,
+      avgTAT: totalService + totalWq
+    };
+  }
+
+  const scenarioModelCache = new Map();
+  function evaluateScenarioModel(useOptA, useOptB, useOptC) {
+    const key = `${useOptA ? 1 : 0}${useOptB ? 1 : 0}${useOptC ? 1 : 0}`;
+    if (!scenarioModelCache.has(key)) {
+      scenarioModelCache.set(key, simulateSeasonalDES(useOptA, useOptB, useOptC, 18));
+    }
+    return scenarioModelCache.get(key);
+  }
+
+  function computeModeledTAT() {
+    const base = evaluateScenarioModel(false, false, false);
+    const active = evaluateScenarioModel(optA, optB, optC);
+    const optAModel = evaluateScenarioModel(true, false, false);
+    const baselineSharedWq = optAModel.totalWq;
+    const siloPenaltyWq = Math.max(0, base.totalWq - baselineSharedWq);
+    return {
+      simple: [
+        { wq: active.wqEng, tat: active.wqEng + stations[0].mean },
+        { wq: active.wqAna, tat: active.wqAna + stations[1].mean },
+        { wq: active.wqPrc, tat: active.wqPrc + stations[3].mean }
+      ],
+      wqDedicatedWeighted: base.wqPs,
+      wqPooled: active.wqPs,
+      wqPrcBase: base.wqPrc,
+      wqPrcActive: active.wqPrc,
+      baseTotalWq: base.totalWq,
+      activeTotalWq: active.totalWq,
+      proposalMean: stations[2].mean,
+      avgTAT: active.avgTAT,
+      totalService: active.totalService,
+      baselineSharedWq,
+      siloPenaltyWq
+    };
+  }
+
+  function riskBadge(utilPct) {
+    if (utilPct > 100) return `<span class="risk-pill risk-over">Over (${utilPct.toFixed(1)}%)</span>`;
+    if (utilPct >= 85) return `<span class="risk-pill risk-high">High (${utilPct.toFixed(1)}%)</span>`;
+    if (utilPct >= 70) return `<span class="risk-pill risk-med">Medium (${utilPct.toFixed(1)}%)</span>`;
+    return `<span class="risk-pill risk-low">Low (${utilPct.toFixed(1)}%)</span>`;
+  }
+
+  function utilBarColor(utilPct) {
+    if (utilPct > 100) return '#ef4444';
+    if (utilPct >= 85) return '#ff6b6b';
+    if (utilPct >= 70) return '#ffbd54';
+    return '#37d2bd';
+  }
+
+  function updateOperationsAnalysisPanel(currentQtrIdx = 0) {
+    const effHours = Math.max(24, totalElapsedSimHours);
+
+    const utilRows = [
+      { label: '1 · Data Engineering (8 FTE)', color: '#55b8ff', ex7: 75.8, live: (liveStationServiceHrs[0] / (8 * effHours)) * 100 },
+      { label: '2 · Data Analysis (7 FTE)', color: '#37d2bd', ex7: 79.4, live: (liveStationServiceHrs[1] / (7 * effHours)) * 100 },
+      { label: '3a · Proposal Support · Energy (3 FTE)', color: '#ff3b3b', ex7: 81.2, live: (liveSectorServiceHrs[0] / (3 * effHours)) * 100 },
+      { label: '3b · Proposal Support · Gov (3 FTE)', color: '#ff8a3d', ex7: 62.5, live: (liveSectorServiceHrs[1] / (3 * effHours)) * 100 },
+      { label: '3c · Proposal Support · Mfg (5 FTE)', color: '#ffd23f', ex7: 76.1, live: (liveSectorServiceHrs[2] / (5 * effHours)) * 100 },
+      { label: '3d · Proposal Support · Retail (2 FTE)', color: '#e8580c', ex7: 84.8, live: (liveSectorServiceHrs[3] / (2 * effHours)) * 100 },
+      { label: `4 · Pricing (${stations[3].staff} FTE)`, color: '#b788ff', ex7: 67.7, live: (liveStationServiceHrs[3] / (stations[3].staff * effHours)) * 100 }
+    ];
+
+    const utilListEl = document.querySelector('#utilList');
+    if (utilListEl) {
+      utilListEl.innerHTML = utilRows.map(r => {
+        const clampedLive = Math.min(130, Math.max(0, r.live));
+        return `
+          <div class="util-row">
+            <div class="util-top">
+              <span class="util-name"><i class="dot" style="color:${r.color};background:${r.color}"></i>${r.label}</span>
+              <span class="util-nums">Live <b>${r.live.toFixed(1)}%</b> · Ex.7 ${riskBadge(r.ex7)}</span>
+            </div>
+            <div class="util-track">
+              <div class="util-fill" style="width:${Math.min(100, clampedLive)}%;background:${utilBarColor(r.live)}"></div>
+              <div class="util-bench" style="left:${Math.min(100, r.ex7)}%" title="Exhibit 7 Benchmark: ${r.ex7}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    const model = computeModeledTAT();
+    const liveAvgTAT = completedCount > 0 ? liveCompletedTATHrs / completedCount : model.avgTAT;
+    const liveAvgWait = completedCount > 0 ? liveCompletedWaitHrs / completedCount : (pooledMode ? model.baselineSharedWq : model.baselineSharedWq + model.siloPenaltyWq);
+    const liveSvcEst = Math.max(40, liveAvgTAT - liveAvgWait);
+    const maxScaleHrs = Math.max(model.totalService + model.baselineSharedWq + model.siloPenaltyWq, liveAvgTAT, 120);
+
+    const decompRows = [
+      {
+        title: 'Current Hybrid Organization (Dedicated Proposal Support Silos)',
+        svc: 77.0,
+        baseW: model.baselineSharedWq,
+        siloW: model.siloPenaltyWq,
+        total: 77.0 + model.baselineSharedWq + model.siloPenaltyWq
+      },
+      {
+        title: 'Active Scenario (Selected Optimizations)',
+        svc: model.totalService,
+        baseW: model.activeTotalWq,
+        siloW: 0,
+        total: model.avgTAT
+      },
+      {
+        title: completedCount > 0 ? `Live Simulation Run (${completedCount} completed requests)` : 'Live Simulation Run (warming up...)',
+        svc: liveSvcEst,
+        baseW: Math.min(liveAvgWait, model.baselineSharedWq),
+        siloW: Math.max(0, liveAvgWait - model.baselineSharedWq),
+        total: liveAvgTAT
+      }
+    ];
+
+    const decompGroupEl = document.querySelector('#decompGroup');
+    if (decompGroupEl) {
+      decompGroupEl.innerHTML = decompRows.map(d => {
+        const wSvc = (d.svc / maxScaleHrs) * 100;
+        const wBase = (d.baseW / maxScaleHrs) * 100;
+        const wSilo = (d.siloW / maxScaleHrs) * 100;
+        const lostPct = ((d.baseW + d.siloW) / Math.max(1, d.total)) * 100;
+        return `
+          <div>
+            <div class="decomp-label">
+              <span>${d.title}</span>
+              <b>${d.total.toFixed(1)} h <span class="tiny">(${lostPct.toFixed(0)}% wait)</span></b>
+            </div>
+            <div class="stacked-bar">
+              <div class="seg-svc" style="width:${wSvc}%" title="Active Service: ${d.svc.toFixed(1)} h"></div>
+              <div class="seg-basew" style="width:${wBase}%" title="Queue Wait: ${d.baseW.toFixed(1)} h"></div>
+              <div class="seg-silow" style="width:${wSilo}%" title="Silo Mismatch Penalty: ${d.siloW.toFixed(1)} h"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    const totalAnnualLostDed = model.baseTotalWq * ANNUAL_REQUESTS;
+    const siloLostHoursYr = model.siloPenaltyWq * ANNUAL_REQUESTS;
+    const kpiStripEl = document.querySelector('#timeKpiStrip');
+    if (kpiStripEl) {
+      kpiStripEl.innerHTML = `
+        <div class="kpi-mini"><small>Active Service / Req</small><b>${model.totalService.toFixed(1)} h</b><div class="tiny">Ex. 4 weighted sum</div></div>
+        <div class="kpi-mini"><small>Silo Penalty Saved</small><b>${model.siloPenaltyWq.toFixed(1)} h/req</b><div class="tiny">-${Math.round(siloLostHoursYr).toLocaleString()} lost h/yr</div></div>
+        <div class="kpi-mini"><small>Baseline Delay</small><b>${Math.round(totalAnnualLostDed).toLocaleString()} h/yr</b><div class="tiny">Across 544 requests</div></div>
+      `;
+    }
+
+    const qtrCapHours = 440;
+    const qBodyEl = document.querySelector('#quarterlyTbody');
+    if (qBodyEl) {
+      qBodyEl.innerHTML = sectorShortNames.map((secName, sIdx) => {
+        const qVals = SECTOR_QUARTER_TOTALS[sIdx];
+        const peakVal = Math.max(...qVals);
+        const peakUtil = ((peakVal * 32) / (sectorWeights[sIdx] * qtrCapHours)) * 100;
+        const cells = qVals.map((v, qIdx) => {
+          const isCur = qIdx === currentQtrIdx;
+          const isSurge = (sIdx === 2 && qIdx === 3) || (sIdx === 1 && qIdx === 2) || (sIdx === 3 && qIdx === 0);
+          return `<td class="${isCur ? 'q-active' : ''} ${isSurge ? 'q-surge' : ''}">${v}</td>`;
+        }).join('');
+        return `
+          <tr>
+            <td><b style="color:${sectorColors[sIdx]}">${secName}</b> <span class="tiny">(${sectorWeights[sIdx]} FTE)</span></td>
+            ${cells}
+            <td><b>${SECTOR_ANNUAL_TOTALS[sIdx]}</b></td>
+            <td>${riskBadge(peakUtil)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    const surgeCalloutEl = document.querySelector('#surgeCallout');
+    if (surgeCalloutEl) {
+      surgeCalloutEl.innerHTML = `<b>Why deadlines slip despite "Medium" annual utilization:</b> In Q4, Manufacturing surges to <b>83 requests</b> (2,656 h of Proposal Support demand vs. 2,200 h available across 5 reps = <b>120.7% Over Capacity</b>), while Retail drops to 16 requests (<b>58.2%</b>). In Q3, Government spikes to <b>42 requests</b> (<b>101.8% Over Capacity</b> across 3 reps) while Energy/Retail sit idle.`;
+    }
+  }
+
+  function updateCostAndTATPanel() {
+    const model = computeModeledTAT();
+    const avgTatEl = document.querySelector('#avgtat');
+    if (avgTatEl) avgTatEl.textContent = model.avgTAT.toFixed(1);
+
+    const costPerHour = Math.max(0, Number(document.querySelector('#costPerHour').value) || 0);
+    const annualWaitBase = model.baseTotalWq * ANNUAL_REQUESTS;
+    const annualWaitActive = model.activeTotalWq * ANNUAL_REQUESTS;
+    const costBase = annualWaitBase * costPerHour;
+    const costActive = annualWaitActive * costPerHour;
+    const maxCost = Math.max(costBase, costActive, 1);
+
+    const activeLabels = [];
+    if (optA) activeLabels.push('Opt A');
+    if (optB) activeLabels.push('Opt B');
+    if (optC) activeLabels.push('Opt C');
+    const scenarioLabel = activeLabels.length ? activeLabels.join(' + ') : 'Baseline';
+
+    const sideModeBadge = document.querySelector('#sideModeBadge');
+    if (sideModeBadge) {
+      sideModeBadge.textContent = scenarioLabel;
+      sideModeBadge.classList.toggle('pooled', activeLabels.length > 0);
+    }
+    const sideRateLabel = document.querySelector('#sideRateLabel');
+    if (sideRateLabel) sideRateLabel.textContent = `$${costPerHour}/h`;
+
+    const sideWaitDedSub = document.querySelector('#sideWaitDedSub');
+    const sideWaitPoolSub = document.querySelector('#sideWaitPoolSub');
+    const sideCostDed = document.querySelector('#sideCostDed');
+    const sideCostPool = document.querySelector('#sideCostPool');
+    const sideBarDed = document.querySelector('#sideBarDed');
+    const sideBarPool = document.querySelector('#sideBarPool');
+    if (sideWaitDedSub) sideWaitDedSub.textContent = `(${Math.round(annualWaitBase).toLocaleString()} wait-h/yr)`;
+    if (sideWaitPoolSub) sideWaitPoolSub.textContent = `(${Math.round(annualWaitActive).toLocaleString()} wait-h/yr)`;
+    if (sideCostDed) sideCostDed.textContent = `$${Math.round(costBase).toLocaleString()} / yr`;
+    if (sideCostPool) sideCostPool.textContent = `$${Math.round(costActive).toLocaleString()} / yr`;
+    if (sideBarDed) sideBarDed.style.width = `${(costBase / maxCost) * 100}%`;
+    if (sideBarPool) sideBarPool.style.width = `${(costActive / maxCost) * 100}%`;
+
+    const trainingCostA = optA ? (13 * 105000 * (3 / 52)) : 0;
+    const hiringCostB = optB ? 60000 : 0;
+    const trainingCostC = optC ? (9 * 105000 * (3 / 52)) : 0;
+    const totalAddedCost = Math.max(trainingCostA, trainingCostC) + hiringCostB;
+
+    const hoursSaved = Math.max(0, annualWaitBase - annualWaitActive);
+    const annualSavings = costBase - costActive;
+    const netFirstYear = annualSavings - totalAddedCost;
+
+    const sideAnnualSaved = document.querySelector('#sideAnnualSaved');
+    const sideHoursSavedSub = document.querySelector('#sideHoursSavedSub');
+    const sideAddedCost = document.querySelector('#sideAddedCost');
+    const sideAddedCostSub = document.querySelector('#sideAddedCostSub');
+    const sideNetYear1 = document.querySelector('#sideNetYear1');
+    const sidePaybackSub = document.querySelector('#sidePaybackSub');
+    if (sideAnnualSaved) sideAnnualSaved.textContent = `$${Math.round(annualSavings).toLocaleString()}`;
+    if (sideHoursSavedSub) sideHoursSavedSub.textContent = `${Math.round(hoursSaved).toLocaleString()} h saved/yr`;
+    if (sideAddedCost) sideAddedCost.textContent = `$${Math.round(totalAddedCost).toLocaleString()}`;
+    if (sideAddedCostSub) {
+      const parts = [];
+      if (optC) parts.push('9 FTE cross-train');
+      else if (optA) parts.push('13 FTE cross-train');
+      if (optB) parts.push('+1 Pricing FTE ($60k)');
+      sideAddedCostSub.textContent = parts.length ? parts.join(' + ') : 'No added headcount';
+    }
+    if (sideNetYear1) {
+      sideNetYear1.textContent = `${netFirstYear >= 0 ? '+' : '-'}$${Math.abs(Math.round(netFirstYear)).toLocaleString()}`;
+      sideNetYear1.style.color = netFirstYear >= 0 ? '#6ef0c8' : '#ff9e9e';
+    }
+    if (sidePaybackSub) {
+      sidePaybackSub.textContent = activeLabels.length
+        ? `Net Year-1 (${scenarioLabel})`
+        : 'Baseline (0 opts active)';
+    }
+
+    const lqBase = lambdaAnnual * model.baseTotalWq;
+    const lqActive = lambdaAnnual * model.activeTotalWq;
+    const sideWqDrop = document.querySelector('#sideWqDrop');
+    const sidePricingWq = document.querySelector('#sidePricingWq');
+    const sideLqDrop = document.querySelector('#sideLqDrop');
+    const sideOmTakeaway = document.querySelector('#sideOmTakeaway');
+    if (sideWqDrop) sideWqDrop.textContent = `${model.wqDedicatedWeighted.toFixed(1)} → ${model.wqPooled.toFixed(1)} h`;
+    if (sidePricingWq) sidePricingWq.textContent = `${model.wqPrcBase.toFixed(1)} → ${model.wqPrcActive.toFixed(1)} h`;
+    if (sideLqDrop) sideLqDrop.textContent = `${lqBase.toFixed(2)} → ${lqActive.toFixed(2)} req`;
+    if (sideOmTakeaway) {
+      if (!activeLabels.length) {
+        sideOmTakeaway.innerHTML = `Baseline dedicated Proposal Support silos drive <b>${model.wqDedicatedWeighted.toFixed(1)} h</b> average wait per request. Toggle <b>Opt A</b>, <b>Opt B</b>, or <b>Opt C</b> above.`;
+      } else {
+        sideOmTakeaway.innerHTML = `<b>${scenarioLabel}</b> cuts total waiting time by <b>${Math.round(hoursSaved).toLocaleString()} h/yr</b> (${((1 - lqActive / Math.max(0.01, lqBase)) * 100).toFixed(0)}% lower queue WIP).`;
+      }
+    }
+
+    const tradeoffEl = document.querySelector('#tradeoffSummary');
+    if (tradeoffEl) {
+      tradeoffEl.innerHTML = `
+        <div class="tradeoff-row"><span>Baseline Annual Staff Payroll (31 FTEs, Ex. 7)</span><b>$2,630,000 / yr</b></div>
+        <div class="tradeoff-row"><span>Active Scenario Training &amp; Staffing Cost</span><b>$${Math.round(totalAddedCost).toLocaleString()}</b></div>
+        <div class="tradeoff-row"><span>Annual Waiting Hours Eliminated (All Stations)</span><b>${Math.round(hoursSaved).toLocaleString()} hrs / yr</b></div>
+        <div class="tradeoff-row"><span>Annual Delay Exposure Reduction (@ $${costPerHour}/hr)</span><b style="color:#6ef0c8">$${Math.round(annualSavings).toLocaleString()} / yr</b></div>
+        <div class="tradeoff-row"><span>Year-1 Net Delay Value After Costs</span><b style="color:${netFirstYear >= 0 ? '#6ef0c8' : '#ff9e9e'}">${netFirstYear >= 0 ? '+' : '-'}$${Math.abs(Math.round(netFirstYear)).toLocaleString()}</b></div>
+      `;
+    }
+  }
+  document.querySelector('#costPerHour').addEventListener('input', () => {
+    updateCostAndTATPanel();
+    updateStationHudCards();
+    updateOperationsAnalysisPanel(Math.min(3, Math.floor(simHours / QTR_HOURS)));
+  });
+
+  // ============================================================================
+  // 7. STATION BANNER, LABEL PROJECTION & HUD WIRING
+  // ============================================================================
+  const stationBanner = document.querySelector('#stationBanner');
+  const sbTitle = document.querySelector('#sbTitle');
+  const sbBody = document.querySelector('#sbBody');
+  const sbSectors = document.querySelector('#sbSectors');
+  document.querySelector('#sbClose').addEventListener('click', () => {
+    selectedStation = null;
+    renderStationBanner();
+  });
+
+  function renderStationBanner() {
+    if (selectedStation === null) {
+      stationBanner.classList.remove('open');
+      return;
+    }
+    const s = stations[selectedStation];
+    const effHours = Math.max(24, totalElapsedSimHours);
+    const liveUtil = (liveStationServiceHrs[selectedStation] / (s.staff * effHours)) * 100;
+    const served = Math.max(1, liveStationServedCount[selectedStation]);
+    const liveAvgW = liveStationWaitHrs[selectedStation] / served;
+
+    stationBanner.classList.add('open');
+    sbTitle.innerHTML = `<span class="dot" style="color:${s.color};background:${s.color}"></span>${s.name} ${riskBadge(s.ex7Util)}`;
+    const modeNote = selectedStation === 2
+      ? (optC
+          ? 'Opt C: 1 sector specialist (25% faster) + 9 shared generalists across industries'
+          : pooledMode
+            ? 'Opt A: Unified shared pooled stanchion corral across all 4 industries'
+            : 'Dedicated sector stanchion lanes (3 Energy, 3 Gov, 5 Mfg, 2 Retail)')
+      : 'Serpentine airport stanchion queue shared across all request types';
+    sbBody.textContent = `${s.staff} staff ($${(s.salary / 1000).toFixed(0)}k/FTE · $${((s.staff * s.salary) / 1000).toFixed(0)}k) · ${s.mean.toFixed(2)} h Ex.4 mean · Live util ${liveUtil.toFixed(1)}% · Live avg wait ${liveAvgW.toFixed(1)} h · ${activeCounts[selectedStation]} active · ${waitingCounts[selectedStation]} waiting · ${modeNote}`;
+
+    sbSectors.innerHTML = '';
+    if (selectedStation === 2) {
+      const names = ['Energy', 'Gov', 'Mfg', 'Retail'];
+      sectorWeights.forEach((w, i) => {
+        const secUtil = (liveSectorServiceHrs[i] / (w * effHours)) * 100;
+        const chip = document.createElement('span');
+        chip.className = 'sb-chip';
+        chip.textContent = `${names[i]}: ${w} FTE · Ex.7 ${SECTOR_EX7_UTIL[i]}% · Live ${secUtil.toFixed(0)}% (${proposalSectorQueues[i].length} waiting)`;
+        sbSectors.appendChild(chip);
+      });
+    }
+  }
+
+  function updateProjectedLabels() {
+    const rect = host.getBoundingClientRect();
+    const w = rect.width || initW;
+    const h = rect.height || initH;
+    for (const lab of projectedLabels) {
+      const v = lab.pos.clone().project(camera);
+      const x = (v.x * 0.5 + 0.5) * w;
+      const y = (-v.y * 0.5 + 0.5) * h;
+      const visible = v.z < 1;
+      lab.el.style.left = `${x}px`;
+      lab.el.style.top = `${y}px`;
+      lab.el.style.opacity = visible ? '1' : '0';
+    }
+    for (let i = 0; i < stations.length; i++) {
+      const el = document.querySelector(`#stCounts${i}`);
+      if (el) el.textContent = `${stations[i].staff} staff · ${activeCounts[i]} active · ${waitingCounts[i]} waiting`;
+    }
+  }
+
+  const pauseBtn = document.querySelector('#pause');
+  const mediumBtn = document.querySelector('#medium');
+  const fastBtn = document.querySelector('#fast');
+  const resetBtn = document.querySelector('#resetSim');
+  const optABtn = document.querySelector('#optA');
+  const optBBtn = document.querySelector('#optB');
+  const optCBtn = document.querySelector('#optC');
+  const statusEl = document.querySelector('#status');
+  const qtrClockEl = document.querySelector('#qtrClock');
+  const qtrTargetEl = document.querySelector('#qtrTarget');
+  const inrateEl = document.querySelector('#inrate');
+  const inQtrSubEl = document.querySelector('#inQtrSub');
+  const outrateEl = document.querySelector('#outrate');
+  const pulseDot = document.querySelector('#pulseDot');
+
+  function setSpeed(mult, label) {
+    if (mult > 0 && yearFinished) {
+      seedInitialSteadyState();
+    }
+    playSpeedMult = mult;
+    statusEl.textContent = mult === 0 ? 'Paused' : `Playing · ${label} speed`;
+    [pauseBtn, mediumBtn, fastBtn].forEach(b => b.classList.remove('active'));
+    if (mult === 0) pauseBtn.classList.add('active');
+    else if (mult === 1) mediumBtn.classList.add('active');
+    else fastBtn.classList.add('active');
+    pulseDot.classList.toggle('paused', mult === 0);
+    pulseDot.classList.toggle('running', mult !== 0);
+    pulseDot.classList.toggle('fast', mult > 1);
+  }
+  pauseBtn.addEventListener('click', () => setSpeed(0, 'Paused'));
+  mediumBtn.addEventListener('click', () => setSpeed(1, 'Medium'));
+  fastBtn.addEventListener('click', () => setSpeed(3.8, 'Fast'));
+
+  function applyOptimizationStates() {
+    const shouldPoolPS = optA || optC;
+    switchProposalQueueMode(shouldPoolPS);
+
+    if (fourthPricingSlot) {
+      if (optB && !workstationSlots[3].includes(fourthPricingSlot)) {
+        workstationSlots[3].push(fourthPricingSlot);
+        fourthPricingSlot.group.visible = true;
+        stations[3].staff = 4;
+      } else if (!optB && workstationSlots[3].includes(fourthPricingSlot)) {
+        if (fourthPricingSlot.occupant) {
+          fourthPricingSlot.occupant.deskSlot = null;
+          fourthPricingSlot.occupant.state = 'inQueue';
+          stationQueues[3].unshift(fourthPricingSlot.occupant);
+          fourthPricingSlot.occupant = null;
+        }
+        const idx = workstationSlots[3].indexOf(fourthPricingSlot);
+        if (idx >= 0) workstationSlots[3].splice(idx, 1);
+        fourthPricingSlot.group.visible = false;
+        stations[3].staff = 3;
+      }
+    }
+
+    optABtn.classList.toggle('on', optA);
+    optBBtn.classList.toggle('on', optB);
+    optCBtn.classList.toggle('on', optC);
+
+    updateCostAndTATPanel();
+    updateStationHudCards();
+    updateOperationsAnalysisPanel(Math.min(3, Math.floor(simHours / QTR_HOURS)));
+    renderStationBanner();
+  }
+
+  optABtn.addEventListener('click', () => {
+    optA = !optA;
+    if (optA) optC = false;
+    seedInitialSteadyState();
+    applyOptimizationStates();
+  });
+  optBBtn.addEventListener('click', () => {
+    optB = !optB;
+    seedInitialSteadyState();
+    applyOptimizationStates();
+  });
+  optCBtn.addEventListener('click', () => {
+    optC = !optC;
+    if (optC) optA = false;
+    seedInitialSteadyState();
+    applyOptimizationStates();
+  });
+  resetBtn.addEventListener('click', () => {
+    seedInitialSteadyState();
+    setSpeed(1, 'Medium');
+    updateOperationsAnalysisPanel(0);
+    updateStationHudCards();
+  });
+  updateCostAndTATPanel();
+
+  const raycaster = new THREE.Raycaster();
+  const pointerV = new THREE.Vector2();
+  renderer.domElement.addEventListener('click', (ev) => {
+    if (isSpacePanning) return;
+    const rect = host.getBoundingClientRect();
+    pointerV.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+    pointerV.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointerV, camera);
+    const hits = raycaster.intersectObjects(stations.map(s => s.group), true);
+    if (hits.length) {
+      let obj = hits[0].object;
+      while (obj && obj.userData.stationIndex === undefined) obj = obj.parent;
+      selectedStation = obj ? obj.userData.stationIndex : null;
+    } else {
+      selectedStation = null;
+    }
+    renderStationBanner();
+  });
+
+  function resize() {
+    const rect = host.getBoundingClientRect();
+    const w = Math.max(320, rect.width || host.clientWidth || 960);
+    const h = Math.max(320, rect.height || host.clientHeight || 680);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+  }
+  window.addEventListener('resize', resize);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(resize).observe(host);
+  }
+  resize();
+
+  // ============================================================================
+  // 7B. SMOOTH CAMERA PRESETS (1-6)
+  // ============================================================================
+  const CAMERA_PRESETS = [
+    {
+      name: 'Overview (6h)',
+      pos: new THREE.Vector3(0.4, 21.2, 30.8),
+      target: new THREE.Vector3(0.4, 0.85, 0.5)
+    },
+    {
+      name: 'Data Engineering',
+      pos: new THREE.Vector3(stations[0].x - 1.0, 5.2, QUEUE_Z + 7.2),
+      target: new THREE.Vector3(stations[0].x, 1.35, -1.2)
+    },
+    {
+      name: 'Data Analysis',
+      pos: new THREE.Vector3(stations[1].x - 0.6, 5.2, QUEUE_Z + 7.2),
+      target: new THREE.Vector3(stations[1].x, 1.35, -1.2)
+    },
+    {
+      name: 'Proposal Support',
+      pos: new THREE.Vector3(stations[2].x + 0.3, 5.6, QUEUE_Z + 7.8),
+      target: new THREE.Vector3(stations[2].x, 1.35, -1.2)
+    },
+    {
+      name: 'Pricing',
+      pos: new THREE.Vector3(stations[3].x + 0.9, 5.2, QUEUE_Z + 7.2),
+      target: new THREE.Vector3(stations[3].x, 1.35, -1.2)
+    },
+    {
+      name: '8-O\'Clock Wide',
+      pos: new THREE.Vector3(-23.5, 20.0, 22.5),
+      target: new THREE.Vector3(0.5, 0.85, 0.2)
+    }
+  ];
+
+  let activePresetIdx = 0;
+  let cameraTransitionActive = false;
+  const camButtons = Array.from(document.querySelectorAll('.cam-btn[data-cam]'));
+
+  function syncCameraPresetButtons() {
+    camButtons.forEach((btn) => {
+      const idx = Number(btn.dataset.cam);
+      btn.classList.toggle('active', idx === activePresetIdx);
+    });
+  }
+
+  function selectCameraPreset(idx) {
+    if (idx < 0 || idx >= CAMERA_PRESETS.length) return;
+    activePresetIdx = idx;
+    cameraTransitionActive = true;
+    syncCameraPresetButtons();
+  }
+
+  function cancelCameraTransitionOnManualInput() {
+    if (cameraTransitionActive) {
+      cameraTransitionActive = false;
+      activePresetIdx = -1;
+      syncCameraPresetButtons();
+    }
+  }
+
+  renderer.domElement.addEventListener('pointerdown', cancelCameraTransitionOnManualInput, { passive: true });
+  renderer.domElement.addEventListener('wheel', cancelCameraTransitionOnManualInput, { passive: true });
+  camButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectCameraPreset(Number(btn.dataset.cam));
+    });
+  });
+
+  function updateCameraTransition(dt) {
+    if (!cameraTransitionActive || activePresetIdx < 0) return;
+    const preset = CAMERA_PRESETS[activePresetIdx];
+    const alpha = 1 - Math.exp(-7.5 * dt);
+    camera.position.lerp(preset.pos, alpha);
+    controls.target.lerp(preset.target, alpha);
+
+    if (
+      camera.position.distanceTo(preset.pos) < 0.03 &&
+      controls.target.distanceTo(preset.target) < 0.03
+    ) {
+      camera.position.copy(preset.pos);
+      controls.target.copy(preset.target);
+      cameraTransitionActive = false;
+    }
+  }
+
+  let analysisRefreshAccum = 0;
+  function animate(nowMs) {
+    requestAnimationFrame(animate);
+    const rawDt = Math.min(0.05, (nowMs - lastFrameMs) / 1000);
+    const dt = rawDt * playSpeedMult;
+    lastFrameMs = nowMs;
+
+    if (dt > 0 && !yearFinished) {
+      let dSimHrs = dt * SIM_HOURS_PER_VISUAL_SEC;
+      if (simHours + dSimHrs >= YEAR_HOURS) {
+        dSimHrs = Math.max(0, YEAR_HOURS - simHours);
+        simHours = YEAR_HOURS;
+        totalElapsedSimHours = YEAR_HOURS;
+        yearFinished = true;
+        playSpeedMult = 0;
+        statusEl.textContent = 'Completed 2010 (Dec 31)';
+        [pauseBtn, mediumBtn, fastBtn].forEach(b => b.classList.remove('active'));
+        pauseBtn.classList.add('active');
+        pulseDot.classList.add('paused');
+        pulseDot.classList.remove('running', 'fast');
+      } else {
+        simHours += dSimHrs;
+        totalElapsedSimHours += dSimHrs;
+      }
+
+      nextArrivalSimHour -= dSimHrs;
+
+      while (!yearFinished && nextArrivalSimHour <= 0 && planCursor < ANNUAL_REQUESTS) {
+        const qIdx = Math.min(3, Math.floor(simHours / QTR_HOURS));
+        // Unbiased exponential interarrivals paced across the full 440h quarter
+        const meanInterarrivalHrs = QTR_HOURS / QUARTER_TOTALS[qIdx];
+        const idleChar = characters.find(c => c.state === 'idlePool');
+        if (idleChar) {
+          respawnAtSouth(idleChar);
+        }
+        const expSample = -Math.log(Math.max(1e-5, 1 - rand()));
+        nextArrivalSimHour += meanInterarrivalHrs * expSample;
+      }
+
+      if (dSimHrs > 0) {
+        updateSimulation(dSimHrs / SIM_HOURS_PER_VISUAL_SEC);
+      }
+    }
+
+    updateCameraTransition(rawDt);
+    controls.update();
+    updateProjectedLabels();
+
+    const currentQtrIdx = Math.min(3, Math.floor(Math.min(simHours, YEAR_HOURS - 0.001) / QTR_HOURS));
+    const simDateStr = formatSimDate2010(simHours);
+    if (qtrClockEl) qtrClockEl.textContent = `Q${currentQtrIdx + 1} · ${simDateStr}`;
+    if (qtrTargetEl) {
+      qtrTargetEl.textContent = yearFinished
+        ? `2010 Complete · 1,760 / 1,760h`
+        : `${Math.floor(simHours).toLocaleString()} / 1,760h`;
+    }
+    const qtrAnnualizedPace = QUARTER_TOTALS[currentQtrIdx] * 4;
+    if (inrateEl) inrateEl.textContent = qtrAnnualizedPace.toString();
+    if (inQtrSubEl) inQtrSubEl.textContent = `Q${currentQtrIdx + 1}: ${QUARTER_TOTALS[currentQtrIdx]} incoming`;
+
+    const effOutHours = Math.max(40, totalElapsedSimHours);
+    const annualizedOutPace = completedCount >= 6
+      ? Math.round((completedCount / effOutHours) * YEAR_HOURS)
+      : qtrAnnualizedPace;
+    if (outrateEl) outrateEl.textContent = annualizedOutPace.toString();
+
+    analysisRefreshAccum += rawDt;
+    if (analysisRefreshAccum >= 0.25 || yearFinished) {
+      analysisRefreshAccum = 0;
+      const rate = Math.max(0, Number(document.querySelector('#costPerHour')?.value) || 0);
+      const totalLiveWaitHrs = liveStationWaitHrs.reduce((a, b) => a + b, 0);
+      const cumulativeLiveWaitCost = totalLiveWaitHrs * rate;
+      const sideLiveCost = document.querySelector('#sideLiveCost');
+      if (sideLiveCost) sideLiveCost.textContent = `$${Math.round(cumulativeLiveWaitCost).toLocaleString()}`;
+      updateOperationsAnalysisPanel(currentQtrIdx);
+      updateStationHudCards();
+    }
+
+    renderer.render(scene, camera);
+  }
+  updateOperationsAnalysisPanel(0);
+  updateStationHudCards();
+  requestAnimationFrame(animate);
+} catch (err) {
+  showError(err && err.stack ? err.stack : String(err));
+}
+</script>
+</body>
+</html>
